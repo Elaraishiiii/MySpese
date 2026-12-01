@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MioBudget" />
+  <title>MioBudget & Conto Pizzeria — Gestione Finanziaria Personale</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF & AutoTable per generazione PDF colorato e strutturato -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+      padding-bottom: calc(5.5rem + var(--safe-bottom));
+    }
+    @media (min-width: 768px) {
+      body {
+        padding-bottom: 2.5rem;
+      }
+    }
+    /* Impedisce auto-zoom di iOS Safari su input/select/textarea (font >= 16px su mobile) */
+    @media (max-width: 767px) {
+      input[type="text"],
+      input[type="number"],
+      input[type="date"],
+      input[type="month"],
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+    /* Custom Range Slider con area touch ampia per iPhone 16 Plus */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      outline: none;
+      touch-action: pan-y;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.14);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+    }
+    /* Nascondi scrollbar orizzontali */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Transizioni morbide */
+    .tab-panel {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOAST NOTIFICATION (Sostituisce alert()) -->
+  <div id="toastContainer" style="top: calc(1rem + var(--safe-top));" class="fixed right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- HEADER DESKTOP & MOBILE (Rispetta Dynamic Island / Safe Area Top) -->
+  <header style="padding-top: var(--safe-top);" class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0">
+          €
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base md:text-lg font-bold text-slate-900 leading-tight truncate">MioBudget & Pizzeria</h1>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">Controllo settimanale, storico stipendi & conto unico papà</p>
+        </div>
+      </div>
+
+      <!-- Navigazione Desktop -->
+      <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-xs cursor-pointer">
+          Dashboard & Budget
+        </button>
+        <button onclick="switchTab('simulator')" data-tab="simulator" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+          Simulatore & Stipendi
+        </button>
+        <button onclick="switchTab('movements')" data-tab="movements" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+          Movimenti & Multe
+        </button>
+        <button onclick="switchTab('papa')" data-tab="papa" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+          Conto Papà
+        </button>
+      </nav>
+
+      <!-- Azioni Header: PDF & Impostazioni/Backup -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openPdfModal()" class="min-h-[44px] flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-xs transition-all cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Report PDF</span>
+        </button>
+        <button onclick="openSettingsModal()" title="Backup & Dati" class="min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="max-w-6xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: DASHBOARD & BUDGET SETTIMANALE                     -->
+    <!-- ========================================================= -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+
+      <!-- Barra Azioni Rapide Ovunque -->
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+        <button onclick="openMovementModal('expense')" class="min-h-[54px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white p-2.5 sm:py-3.5 rounded-2xl shadow-sm transition-all cursor-pointer">
+          <span class="w-7 h-7 rounded-lg bg-rose-500/20 text-rose-300 flex items-center justify-center font-bold text-lg shrink-0">+</span>
+          <span class="text-xs sm:text-sm font-semibold text-center leading-tight">Spesa Personale</span>
+        </button>
+        <button onclick="openMovementModal('income_custody')" class="min-h-[54px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white p-2.5 sm:py-3.5 rounded-2xl shadow-sm transition-all cursor-pointer">
+          <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center font-bold text-lg shrink-0">+</span>
+          <span class="text-xs sm:text-sm font-semibold text-center leading-tight">Entrata / Custodia</span>
+        </button>
+        <button onclick="openPapaModal()" class="min-h-[54px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white p-2.5 sm:py-3.5 rounded-2xl shadow-sm transition-all cursor-pointer">
+          <span class="w-7 h-7 rounded-lg bg-white/20 text-white flex items-center justify-center font-bold text-lg shrink-0">+</span>
+          <span class="text-xs sm:text-sm font-semibold text-center leading-tight">Conto Papà</span>
+        </button>
+      </div>
+
+      <!-- Selettore Mese Corrente Dashboard -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-xs">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Periodo:</span>
+          <input type="month" id="dashboardMonthPicker" onchange="onDashboardMonthChange()" class="min-h-[42px] text-sm font-bold text-slate-800 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+        <div class="text-xs text-slate-500 font-medium" id="weekIndicatorText">Settimana corrente del mese</div>
+      </div>
+
+      <!-- KPI PRINCIPALI (3 CARD) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Card 1: Saldo Reale del Mese -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saldo Personale Reale</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-600">Solo tuoi soldi</span>
+            </div>
+            <div id="kpiRealBalance" class="text-3xl font-extrabold text-slate-900 mt-2">€ 0,00</div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Entrate reali: <strong id="kpiRealIncome" class="text-emerald-600">€ 0</strong></span>
+            <span class="text-slate-500">Uscite reali: <strong id="kpiRealExpense" class="text-rose-600">€ 0</strong></span>
+          </div>
+        </div>
+
+        <!-- Card 2: Budget Settimanale Anti-Metà-Mese -->
+        <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between relative overflow-hidden">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Tetto Settimanale Variabili</span>
+              <span id="weeklyBadgeStatus" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/20 text-emerald-300">In linea</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span id="kpiWeeklyRemaining" class="text-3xl font-extrabold text-white">€ 0,00</span>
+              <span id="kpiWeeklyTarget" class="text-xs text-slate-400">/ € 0 sett.</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-1">Ti resta da spendere fino a domenica per non bucare metà mese.</p>
+          </div>
+          <div class="mt-4 relative z-10">
+            <div class="w-full bg-slate-700/80 h-2.5 rounded-full overflow-hidden">
+              <div id="weeklyProgressBar" class="bg-emerald-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1.5">
+              <span id="weeklySpentLabel">Speso questa sett: € 0</span>
+              <button onclick="switchTab('simulator')" class="text-blue-300 hover:underline font-medium cursor-pointer">Modifica piano →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Soldi in Custodia / Temporanei -->
+        <div class="bg-blue-50/70 rounded-2xl p-5 border border-blue-200/80 shadow-xs flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-blue-700">Soldi in Custodia (Terzi)</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-blue-100 text-blue-700">Separati</span>
+            </div>
+            <div id="kpiCustodyBalance" class="text-3xl font-extrabold text-blue-900 mt-2">€ 0,00</div>
+            <p class="text-xs text-blue-700/80 mt-1">Soldi ricevuti temporaneamente per pagare cose per altri (non gonfiano le tue entrate).</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-blue-200/60 flex items-center justify-between text-xs">
+            <span id="custodyItemsCount" class="text-blue-800 font-medium">0 voci attive</span>
+            <button onclick="switchTab('movements'); setMovementFilterType('custody')" class="text-blue-700 font-bold hover:underline cursor-pointer">Vedi dettaglio →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BANNER CONTO PAPÀ + ALERT SCADENZE/MULTE -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Riepilogo Rapido Conto Papà -->
+        <div onclick="switchTab('papa')" class="bg-white hover:border-emerald-400 transition-all cursor-pointer rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Conto Unico Papà (Pizzeria + Extra)</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="dashPapaTotal" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">+ € 0,00</span>
+              <span class="text-xs font-medium text-slate-500">credito netto totale</span>
+            </div>
+            <p id="dashPapaBreakdown" class="text-xs text-slate-500">Pizzeria: +€0 • Extra: +€0 • Rimborsi: -€0</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </div>
+        </div>
+
+        <!-- Alert Scadenze & Multe in Sospeso -->
+        <div onclick="switchTab('movements'); setMovementFilterType('pending')" class="bg-white hover:border-amber-400 transition-all cursor-pointer rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Multe & Scadenze da Saldare</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="dashPendingTotal" class="text-2xl sm:text-3xl font-extrabold text-amber-600">€ 0,00</span>
+              <span id="dashPendingCount" class="text-xs font-medium text-slate-500">0 in sospeso</span>
+            </div>
+            <p id="dashNextDueText" class="text-xs text-slate-500">Nessuna scadenza urgente registrata</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALISI SPESE PER CATEGORIA (GENERALE VS SINGOLA CATEGORIA) -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Dove finiscono i tuoi soldi (Statistica Categorie)</h2>
+            <p class="text-xs text-slate-500">Analizza tutte le spese insieme oppure isola una singola categoria (es. Multe, Cibo, Auto)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="dashCategoryFilter" onchange="renderDashboardStats()" class="text-xs sm:text-sm font-semibold bg-slate-100 text-slate-800 px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500">
+              <option value="ALL">Tutte le categorie (Panoramica)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="categoryStatsContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Grafico SVG Ciambella -->
+          <div class="lg:col-span-5 flex flex-col items-center justify-center">
+            <div class="relative w-52 h-52">
+              <svg id="donutChartSvg" viewBox="0 0 200 200" class="w-full h-full -rotate-90"></svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400" id="donutCenterLabel">Totale Speso</span>
+                <span class="text-xl font-extrabold text-slate-900" id="donutCenterValue">€ 0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista Barre Dettaglio Categorie -->
+          <div id="categoryBarsList" class="lg:col-span-7 space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: SIMULATORE CASHFLOW INTERATTIVO (SLIDER & SANKEY)  -->
+    <!-- ========================================================= -->
+    <section id="tab-simulator" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-8 border border-slate-200/80 shadow-xs space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Flusso Mensile e Quota Pizzeria</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Sposta gli slider per simulare il mese e impostare il tuo tetto settimanale automatico.</p>
+          </div>
+          <button onclick="applySimulatorPlan()" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer shrink-0">
+            Salva come Piano Mensile
+          </button>
+        </div>
+
+        <!-- 3 Metriche Hero in alto (identiche allo stile apprezzato) -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-4 py-4 border-y border-slate-100 text-center">
+          <div>
+            <div id="simTotalExpenses" class="text-xl sm:text-3xl font-extrabold text-slate-900">€ 1.100</div>
+            <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Uscite Pianificate</div>
+          </div>
+          <div class="border-x border-slate-100 px-2">
+            <div id="simSavingsValue" class="text-xl sm:text-3xl font-extrabold text-emerald-600">€ 200</div>
+            <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Margine / Risparmio</div>
+          </div>
+          <div>
+            <div id="simSavingsRate" class="text-xl sm:text-3xl font-extrabold text-emerald-600">15%</div>
+            <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Tasso Risparmio</div>
+          </div>
+        </div>
+
+        <!-- GRAFICO SANKEY FLUIDO INTERATTIVO -->
+        <div class="w-full overflow-hidden bg-slate-50/60 rounded-2xl p-3 sm:p-5 border border-slate-100">
+          <svg id="sankeySvg" viewBox="0 0 760 300" class="w-full h-auto max-h-[320px] select-none"></svg>
+        </div>
+
+        <!-- CONTROLLI SLIDER -->
+        <div class="space-y-6 pt-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Regola il tuo cashflow</h3>
+            <span id="simWeeklyPreview" class="text-xs font-semibold bg-blue-50 text-blue-700 px-3 py-1.5 rounded-full border border-blue-200/70">
+              Budget settimanale variabili: € 75,00 / sett.
+            </span>
+          </div>
+
+          <!-- Entrate Mensili -->
+          <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/60">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Fonti di Entrata</span>
+              <button type="button" onclick="syncSalaryFromHistoryForCurrentMonth()" class="text-xs font-semibold text-blue-600 hover:underline cursor-pointer">
+                Usa stipendio registrato nello storico
+              </button>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="flex items-center gap-2 sm:w-56 shrink-0">
+                <span class="w-3 h-3 rounded-full bg-blue-600"></span>
+                <span class="text-sm font-semibold text-slate-800">Entrate Mensili Nette</span>
+              </div>
+              <div class="flex-1 flex items-center gap-3">
+                <input type="range" id="sliderIncome" min="500" max="4000" step="50" value="1300" oninput="updateSimulatorFromSlider('income', this.value)">
+                <div class="relative w-32 shrink-0">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500">€</span>
+                  <input type="number" id="inputIncome" value="1300" step="50" onchange="updateSimulatorFromSlider('income', this.value)" class="min-h-[44px] w-full pl-7 pr-2.5 py-1.5 text-right font-bold text-sm bg-white border border-slate-300 rounded-xl text-slate-900">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Categorie di Uscita -->
+          <div class="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/60">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Ripartizione Uscite Mensili</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <!-- Rata Pizzeria -->
+              <div class="space-y-2.5 bg-white p-4 rounded-xl border border-slate-200/70">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span class="text-sm font-semibold text-slate-800">Rata Pizzeria (Papà)</span>
+                  </div>
+                  <div class="relative w-28 shrink-0">
+                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">€</span>
+                    <input type="number" id="inputPizzeria" value="500" step="25" onchange="updateSimulatorFromSlider('pizzeria', this.value)" class="min-h-[42px] w-full pl-6 pr-2 py-1 text-right font-bold text-sm bg-slate-100 rounded-lg text-slate-900">
+                  </div>
+                </div>
+                <input type="range" id="sliderPizzeria" min="0" max="1500" step="25" value="500" oninput="updateSimulatorFromSlider('pizzeria', this.value)">
+              </div>
+
+              <!-- Fisse & Trasporti -->
+              <div class="space-y-2.5 bg-white p-4 rounded-xl border border-slate-200/70">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-amber-400 shrink-0"></span>
+                    <span class="text-sm font-semibold text-slate-800">Fisse, Auto & Benzina</span>
+                  </div>
+                  <div class="relative w-28 shrink-0">
+                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">€</span>
+                    <input type="number" id="inputFixed" value="200" step="25" onchange="updateSimulatorFromSlider('fixed', this.value)" class="min-h-[42px] w-full pl-6 pr-2 py-1 text-right font-bold text-sm bg-slate-100 rounded-lg text-slate-900">
+                  </div>
+                </div>
+                <input type="range" id="sliderFixed" min="0" max="1500" step="25" value="200" oninput="updateSimulatorFromSlider('fixed', this.value)">
+              </div>
+
+              <!-- Cibo, Uscite & Variabili (Determina il budget settimanale) -->
+              <div class="space-y-2.5 bg-white p-4 rounded-xl border border-blue-200">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-indigo-500 shrink-0"></span>
+                    <span class="text-sm font-semibold text-slate-800">Cibo, Uscite & Variabili</span>
+                  </div>
+                  <div class="relative w-28 shrink-0">
+                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">€</span>
+                    <input type="number" id="inputVariable" value="300" step="20" onchange="updateSimulatorFromSlider('variable', this.value)" class="min-h-[42px] w-full pl-6 pr-2 py-1 text-right font-bold text-sm bg-blue-50 rounded-lg text-blue-900">
+                  </div>
+                </div>
+                <input type="range" id="sliderVariable" min="0" max="1500" step="20" value="300" oninput="updateSimulatorFromSlider('variable', this.value)">
+                <p class="text-[11px] text-slate-400">Diviso in 4 settimane = tetto settimanale anti-spreco</p>
+              </div>
+
+              <!-- Fondo Multe & Imprevisti -->
+              <div class="space-y-2.5 bg-white p-4 rounded-xl border border-slate-200/70">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-rose-500 shrink-0"></span>
+                    <span class="text-sm font-semibold text-slate-800">Fondo Multe & Imprevisti</span>
+                  </div>
+                  <div class="relative w-28 shrink-0">
+                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">€</span>
+                    <input type="number" id="inputFines" value="100" step="20" onchange="updateSimulatorFromSlider('fines', this.value)" class="min-h-[42px] w-full pl-6 pr-2 py-1 text-right font-bold text-sm bg-slate-100 rounded-lg text-slate-900">
+                  </div>
+                </div>
+                <input type="range" id="sliderFines" min="0" max="1000" step="20" value="100" oninput="updateSimulatorFromSlider('fines', this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NUOVO MODULO: STORICO STIPENDI MENSILI ("QUANTI SOLDI AVEVO OGNI MESE") -->
+      <div id="salaryHistorySection" class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold uppercase tracking-wider mb-1">
+              Storico Stipendi Mensili
+            </div>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Quanto hai preso ogni mese</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Segna ogni mese il tuo netto percepito (anche con bonus o straordinari) e applicalo subito al simulatore.</p>
+          </div>
+          <button type="button" onclick="openSalaryModal()" class="min-h-[44px] flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer shrink-0">
+            <span>+ Aggiungi / Modifica Stipendio Mese</span>
+          </button>
+        </div>
+
+        <!-- 4 Metriche Storico Stipendi -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ultimo Stipendio</div>
+            <div id="salStatLatest" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">€ 0,00</div>
+            <div id="salStatLatestMonth" class="text-[11px] text-slate-500 mt-0.5">Nessun mese</div>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Media Mensile</div>
+            <div id="salStatAvg" class="text-xl sm:text-2xl font-extrabold text-blue-600 mt-1">€ 0,00</div>
+            <div id="salStatCount" class="text-[11px] text-slate-500 mt-0.5">0 mesi registrati</div>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Media Recente (Ult. 4)</div>
+            <div id="salStatRecentAvg" class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1">€ 0,00</div>
+            <div id="salStatDiff" class="text-[11px] text-slate-500 mt-0.5">Rispetto al mese prima</div>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Totale Storico</div>
+            <div id="salStatTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">€ 0,00</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Somma netta percepita</div>
+          </div>
+        </div>
+
+        <!-- Grafico a Barre Mensili + Elenco Dettagliato -->
+        <div id="salaryHistoryList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: MOVIMENTI, CUSTODIA, MULTE & CATEGORIE CUSTOM      -->
+    <!-- ========================================================= -->
+    <section id="tab-movements" class="tab-panel hidden space-y-6">
+
+      <!-- Barra Pulsanti Principali Tab 3 -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openMovementModal('expense')" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer">
+            + Nuova Spesa
+          </button>
+          <button onclick="openMovementModal('income_custody')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer">
+            + Entrata / Soldi in Custodia
+          </button>
+        </div>
+        <button onclick="openCategoryModal()" class="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer">
+          <span>🏷️ Personalizza Categorie</span>
+        </button>
+      </div>
+
+      <!-- BOX SCADENZE & MULTE IN SOSPESO -->
+      <div id="pendingAlertsSection" class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">⚠️</span>
+            <h3 class="text-sm sm:text-base font-bold text-amber-950">Scadenze, Multe & Pagamenti in Sospeso</h3>
+          </div>
+          <span id="pendingBadgeHeader" class="text-xs font-bold bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full">0 attivi</span>
+        </div>
+        <div id="pendingListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- FILTRI STATISTICHE & STORICO MOVIMENTI -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Mese</label>
+            <input type="month" id="movFilterMonth" onchange="renderMovementsList()" class="w-full text-sm font-semibold bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Tipo Movimento</label>
+            <select id="movFilterType" onchange="renderMovementsList()" class="w-full text-sm font-semibold bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+              <option value="ALL">Tutti i movimenti</option>
+              <option value="expense">Solo Spese Personali</option>
+              <option value="income">Solo Entrate Personali Reali</option>
+              <option value="custody">Solo Soldi in Custodia / Terzi</option>
+              <option value="pending">Solo Da Pagare / Scadenze</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Categoria Specifica</label>
+            <select id="movFilterCategory" onchange="renderMovementsList()" class="w-full text-sm font-semibold bg-slate-100 px-3 py-2 rounded-xl border border-slate-200">
+              <option value="ALL">Tutte le categorie</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Barra Subtotale Filtro Attivo -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200/70 text-xs sm:text-sm">
+          <span class="text-slate-600">Risultati filtrati: <strong id="movFilteredCount" class="text-slate-900">0</strong> movimenti</span>
+          <span class="text-slate-600">Totale selezione: <strong id="movFilteredSum" class="text-slate-900 font-extrabold">€ 0,00</strong></span>
+        </div>
+
+        <!-- Lista Movimenti -->
+        <div id="movementsListContainer" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: CONTO PAPÀ (UNICO MA SEPARATO: PIZZERIA VS EXTRA)  -->
+    <!-- ========================================================= -->
+    <section id="tab-papa" class="tab-panel hidden space-y-6">
+
+      <!-- HERO CARD CONTO UNICO PAPÀ -->
+      <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-3xl p-6 sm:p-8 shadow-lg space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+              Conto Unico Globale • Papà
+            </span>
+            <div id="papaHeroBalance" class="text-4xl sm:text-5xl font-extrabold tracking-tight mt-3 text-emerald-400">
+              + € 504,00
+            </div>
+            <p id="papaHeroSubtitle" class="text-xs sm:text-sm text-slate-300 mt-1">
+              Saldo netto complessivo che tuo padre deve restituirti (Pizzeria + Anticipi Extra - Rimborsi).
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-2 shrink-0">
+            <button onclick="quickAddPizzeria500()" class="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-md transition-all cursor-pointer">
+              + Versa Rata Pizzeria 500 €
+            </button>
+            <button onclick="openPapaModal()" class="bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-white/15 transition-all cursor-pointer">
+              + Altro Anticipo / Rimborso
+            </button>
+          </div>
+        </div>
+
+        <!-- SCOMPOSIZIONE IN 3 CARD INTERNE (SEPARATE MA SOMMATE SOPRA) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-4 border border-white/10">
+            <div class="text-xs text-emerald-300 font-semibold">1. Quota Pizzeria (Fissa)</div>
+            <div id="papaStatPizzeria" class="text-2xl font-extrabold text-white mt-1">+ € 0,00</div>
+            <div id="papaPizzeriaInstallments" class="text-[11px] text-slate-300 mt-1">0 rate versate • Obiettivo Apr 2027</div>
+          </div>
+
+          <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-4 border border-white/10">
+            <div class="text-xs text-blue-300 font-semibold">2. Anticipi Extra (Spesa, ecc.)</div>
+            <div id="papaStatExtra" class="text-2xl font-extrabold text-white mt-1">+ € 0,00</div>
+            <div class="text-[11px] text-slate-300 mt-1">Soldi messi per sue commissioni</div>
+          </div>
+
+          <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-4 border border-white/10">
+            <div class="text-xs text-amber-300 font-semibold">3. Soldi Rientrati da Papà</div>
+            <div id="papaStatRepaid" class="text-2xl font-extrabold text-amber-300 mt-1">- € 0,00</div>
+            <div class="text-[11px] text-slate-300 mt-1">Scalati dal conto totale unico</div>
+          </div>
+        </div>
+
+        <!-- Barra Progresso Orizzonte Aprile 2027 -->
+        <div class="bg-black/25 rounded-2xl p-4 border border-white/10 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-200">Piano Rate Pizzeria (500 €/mese fino ad Aprile 2027)</span>
+            <span id="pizzeriaHorizonText" class="font-bold text-emerald-300">Calcolo mesi...</span>
+          </div>
+          <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden">
+            <div id="pizzeriaHorizonBar" class="bg-emerald-400 h-full rounded-full transition-all" style="width: 20%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTRI E STORICO MOVIMENTI CONTO PAPÀ -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Estratto Conto Dettagliato Papà</h3>
+            <p class="text-xs text-slate-500">Filtra tra tutto il conto unico oppure guarda solo Pizzeria, Extra o Rimborsi.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button onclick="setPapaFilter('ALL')" data-papafilter="ALL" class="papa-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer">Tutto</button>
+            <button onclick="setPapaFilter('pizzeria')" data-papafilter="pizzeria" class="papa-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">Solo Pizzeria</button>
+            <button onclick="setPapaFilter('extra')" data-papafilter="extra" class="papa-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">Solo Extra</button>
+            <button onclick="setPapaFilter('repayment')" data-papafilter="repayment" class="papa-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">Rimborsi (-)</button>
+          </div>
+        </div>
+
+        <div id="papaLedgerList" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR (SOLO MOBILE - Rispetta Safe Area Bottom iPhone 16 Plus) -->
+  <nav style="padding-bottom: calc(0.45rem + var(--safe-bottom));" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-1.5 flex justify-around items-center shadow-lg no-print">
+    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mobile-nav-btn min-h-[48px] flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-900 font-bold cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      <span class="text-[10px] mt-0.5">Budget</span>
+    </button>
+    <button onclick="switchTab('simulator')" data-tab="simulator" class="mobile-nav-btn min-h-[48px] flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 font-medium cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+      <span class="text-[10px] mt-0.5">Slider & Paga</span>
+    </button>
+    <button onclick="switchTab('movements')" data-tab="movements" class="mobile-nav-btn min-h-[48px] flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 font-medium cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      <span class="text-[10px] mt-0.5">Movimenti</span>
+    </button>
+    <button onclick="switchTab('papa')" data-tab="papa" class="mobile-nav-btn min-h-[48px] flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 font-medium cursor-pointer">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+      <span class="text-[10px] mt-0.5">Papà</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- MODALE 1: AGGIUNGI MOVIMENTO (SPESA / ENTRATA / CUSTODIA) -->
+  <!-- ========================================================= -->
+  <div id="movementModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="movModalTitle" class="text-lg font-extrabold text-slate-900">Registra Movimento</h3>
+        <button onclick="closeModal('movementModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form id="movementForm" onsubmit="saveMovement(event)" class="space-y-4">
+        <!-- Selettore Tipo -->
+        <div class="grid grid-cols-3 gap-2 bg-slate-100 p-1 rounded-xl">
+          <button type="button" onclick="setModalMovType('expense')" data-mtype="expense" class="mtype-btn py-2 rounded-lg text-xs font-bold bg-white text-rose-600 shadow-xs cursor-pointer">Spesa Mia</button>
+          <button type="button" onclick="setModalMovType('income')" data-mtype="income" class="mtype-btn py-2 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">Entrata Mia</button>
+          <button type="button" onclick="setModalMovType('custody')" data-mtype="custody" class="mtype-btn py-2 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">In Custodia</button>
+        </div>
+        <input type="hidden" id="movTypeInput" value="expense">
+
+        <!-- Nota esplicativa per Custodia -->
+        <div id="custodyHintBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800">
+          <strong>Soldi in Custodia / Temporanei:</strong> Usa questa opzione quando qualcuno ti dà dei soldi per pagare una cosa per suo conto. Non vengono contati come tuo stipendio e puoi segnarli come "Riconsegnati/Usati" quando li spendi.
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Importo (€) *</label>
+            <input type="number" id="movAmount" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 text-base font-extrabold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Data *</label>
+            <input type="date" id="movDate" required class="w-full px-3 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Descrizione / Causale *</label>
+          <input type="text" id="movTitle" required placeholder="Es. Benzina, Multa ZTL, Soldi da Marco per bolletta..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900">
+        </div>
+
+        <div id="movCategoryWrapper">
+          <label class="block text-xs font-bold text-slate-600 mb-1">Categoria</label>
+          <select id="movCategory" class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl"></select>
+        </div>
+
+        <!-- Opzione Scadenza / Multa da pagare -->
+        <div id="movPendingWrapper" class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 space-y-2.5">
+          <label class="flex items-center gap-2.5 cursor-pointer">
+            <input type="checkbox" id="movIsPending" onchange="togglePendingDate()" class="w-4 h-4 rounded text-amber-600">
+            <span class="text-xs font-bold text-amber-950">Segna come "Da pagare / Scadenza" (es. Multa con sconto 5gg)</span>
+          </label>
+          <div id="movDueDateBox" class="hidden">
+            <label class="block text-[11px] font-semibold text-amber-800 mb-1">Data di scadenza reminder</label>
+            <input type="date" id="movDueDate" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-amber-300 rounded-lg">
+          </div>
+        </div>
+
+        <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl shadow-sm transition-all cursor-pointer">
+          Salva Movimento
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALE 2: REGISTRA MOVIMENTO CONTO PAPÀ                   -->
+  <!-- ========================================================= -->
+  <div id="papaModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Movimento Conto Papà</h3>
+        <button onclick="closeModal('papaModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="savePapaMovement(event)" class="space-y-4">
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-slate-600">Tipo di operazione sul Conto Unico</label>
+          <div class="grid grid-cols-1 gap-2">
+            <label class="flex items-center justify-between p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 cursor-pointer">
+              <div class="flex items-center gap-2.5">
+                <input type="radio" name="papaType" value="pizzeria" checked class="w-4 h-4 text-emerald-600">
+                <div>
+                  <div class="text-xs font-bold text-slate-900">+ Quota Pizzeria (Aumenta credito)</div>
+                  <div class="text-[11px] text-slate-500">Rata acquisto pizzeria (es. 500 €)</div>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold text-emerald-700">+ €</span>
+            </label>
+
+            <label class="flex items-center justify-between p-3 rounded-xl border border-blue-200 bg-blue-50/50 cursor-pointer">
+              <div class="flex items-center gap-2.5">
+                <input type="radio" name="papaType" value="extra" class="w-4 h-4 text-blue-600">
+                <div>
+                  <div class="text-xs font-bold text-slate-900">+ Anticipo Extra per Papà (Aumenta credito)</div>
+                  <div class="text-[11px] text-slate-500">Spesa supermercato, commissioni pagate da te</div>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold text-blue-700">+ €</span>
+            </label>
+
+            <label class="flex items-center justify-between p-3 rounded-xl border border-amber-200 bg-amber-50/50 cursor-pointer">
+              <div class="flex items-center gap-2.5">
+                <input type="radio" name="papaType" value="repayment" class="w-4 h-4 text-amber-600">
+                <div>
+                  <div class="text-xs font-bold text-slate-900">- Soldi ricevuti da Papà (Scala dal totale)</div>
+                  <div class="text-[11px] text-slate-500">Contanti o bonifico che ti ha ridato</div>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold text-amber-700">- €</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Importo (€) *</label>
+            <input type="number" id="papaAmount" step="0.01" min="0.01" required placeholder="500,00" class="w-full px-3.5 py-2.5 text-base font-extrabold bg-slate-50 border border-slate-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Data *</label>
+            <input type="date" id="papaDate" required class="w-full px-3 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Descrizione *</label>
+          <input type="text" id="papaNote" required placeholder="Es. Rata Pizzeria Dicembre, Spesa Conad, Acconto ridato in contanti..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl">
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm transition-all cursor-pointer">
+          Aggiorna Conto Papà
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALE 3: GESTIONE CATEGORIE PERSONALIZZABILI             -->
+  <!-- ========================================================= -->
+  <div id="categoryModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Categorie Personalizzabili</h3>
+        <button onclick="closeModal('categoryModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="addCustomCategory(event)" class="flex gap-2">
+        <input type="text" id="newCatIcon" maxlength="2" value="📌" class="w-12 text-center text-lg bg-slate-100 border border-slate-300 rounded-xl">
+        <input type="text" id="newCatName" required placeholder="Nuova categoria (es. Multe, Palestra...)" class="flex-1 px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl">
+        <input type="color" id="newCatColor" value="#ef4444" class="w-11 h-10 p-1 bg-slate-100 border border-slate-300 rounded-xl cursor-pointer">
+        <button type="submit" class="bg-slate-900 text-white text-xs font-bold px-3.5 rounded-xl cursor-pointer">Aggiungi</button>
+      </form>
+
+      <div id="customCategoriesList" class="divide-y divide-slate-100 max-h-64 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALE 4: ESPORTAZIONE PDF COLORATO & ORGANIZZATO         -->
+  <!-- ========================================================= -->
+  <div id="pdfModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Esporta Report PDF</h3>
+          <p class="text-xs text-slate-500">Documento impaginato a colori con tabelle e riepiloghi</p>
+        </div>
+        <button onclick="closeModal('pdfModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Cosa includere nel PDF?</label>
+          <select id="pdfScopeSelect" class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl">
+            <option value="FULL">Report Completo (Budget + Spese + Multe + Conto Papà)</option>
+            <option value="PAPA_ONLY">Solo Estratto Conto Papà (da mostrare/inviare a lui)</option>
+            <option value="PERSONAL_ONLY">Solo Spese Personali, Categorie & Scadenze</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Mese di riferimento per le spese personali</label>
+          <input type="month" id="pdfMonthInput" class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl">
+        </div>
+      </div>
+
+      <button onclick="generateColoredPDF()" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md transition-all cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span>Scarica PDF Colorato</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALE 5: IMPOSTAZIONI & BACKUP DATI                      -->
+  <!-- ========================================================= -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Backup & Gestione Dati</h3>
+        <button onclick="closeModal('settingsModal')" class="min-w-[40px] min-h-[40px] rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">I tuoi dati sono salvati sul tuo dispositivo. Puoi esportare un file di backup JSON o azzerare i dati di esempio per partire da zero.</p>
+
+      <div class="space-y-2.5">
+        <button onclick="exportJsonBackup()" class="min-h-[44px] w-full bg-slate-900 text-white text-sm font-semibold py-2.5 rounded-xl cursor-pointer">
+          Scarica Backup Dati (.JSON)
+        </button>
+        <label class="min-h-[44px] flex items-center justify-center w-full text-center bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold py-2.5 rounded-xl cursor-pointer">
+          Ripristina da File Backup (.JSON)
+          <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden">
+        </label>
+        <hr class="border-slate-200 my-2">
+        <button onclick="resetToCleanSlate()" class="min-h-[44px] w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-bold py-2.5 rounded-xl cursor-pointer">
+          Azzera Dati di Esempio (Parti da 0 €)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALE 6: AGGIUNGI / MODIFICA STIPENDIO MENSILE             -->
+  <!-- ========================================================= -->
+  <div id="salaryModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="salaryModalTitle" class="text-lg font-extrabold text-slate-900">Registra Stipendio Mensile</h3>
+          <p class="text-xs text-slate-500">Se il mese esiste già, aggiornerà l'importo e la nota</p>
+        </div>
+        <button onclick="closeModal('salaryModal')" class="min-w-[40px] min-h-[40px] rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="saveSalaryEntry(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Mese / Anno *</label>
+            <input type="month" id="salMonthInput" required class="min-h-[44px] w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Netto Ricevuto (€) *</label>
+            <input type="number" id="salAmountInput" step="0.01" min="0" required placeholder="1300,00" class="min-h-[44px] w-full px-3.5 py-2 text-base font-extrabold bg-slate-50 border border-slate-300 rounded-xl">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Note (es. bonus, straordinari, tredicesima, rimborso)</label>
+          <input type="text" id="salNoteInput" placeholder="Es. Paga base + 12h straordinari" class="min-h-[44px] w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl">
+        </div>
+
+        <label class="flex items-center gap-2.5 bg-blue-50/80 border border-blue-200/80 rounded-xl p-3 cursor-pointer">
+          <input type="checkbox" id="salApplyToPlanCheck" checked class="w-4 h-4 rounded text-blue-600">
+          <span class="text-xs font-bold text-blue-950">Applica subito questo importo come "Entrate Mensili" nel Simulatore</span>
+        </label>
+
+        <button type="submit" class="min-h-[46px] w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-sm transition-all cursor-pointer">
+          Salva Stipendio
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATO APPLICAZIONE & PERSISTENZA LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'mioBudgetPizzeria_v1';
+
+    function getCurrentMonthStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getOffsetMonthStr(offsetMonths) {
+      const d = new Date();
+      d.setDate(1);
+      d.setMonth(d.getMonth() + offsetMonths);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function formatMonthLabelIt(yyyyMm) {
+      if (!yyyyMm || !yyyyMm.includes('-')) return yyyyMm || '';
+      const [y, m] = yyyyMm.split('-');
+      const dt = new Date(Number(y), Number(m) - 1, 1);
+      return dt.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+    }
+
+    function getTodayStr() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function getRelativeDateStr(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    }
+
+    // Calcola la data di incasso reale il 15 del mese successivo a quello di competenza (YYYY-MM)
+    function getPayoutDateFromCompetency(yyyyMm) {
+      if (!yyyyMm || !yyyyMm.includes('-')) return '';
+      const [yStr, mStr] = yyyyMm.split('-');
+      const d = new Date(Number(yStr), Number(mStr) - 1, 15);
+      d.setMonth(d.getMonth() + 1);
+      const py = d.getFullYear();
+      const pm = String(d.getMonth() + 1).padStart(2, '0');
+      const pd = String(d.getDate()).padStart(2, '0');
+      return `${py}-${pm}-${pd}`;
+    }
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat_food', name: 'Cibo & Uscite', icon: '🍕', color: '#6366f1' },
+      { id: 'cat_car', name: 'Auto & Benzina', icon: '⛽', color: '#f59e0b' },
+      { id: 'cat_fines', name: 'Multe & Sanzioni', icon: '🚨', color: '#ef4444' },
+      { id: 'cat_home', name: 'Spesa & Casa', icon: '🛒', color: '#10b981' },
+      { id: 'cat_subs', name: 'Abbonamenti & Telefono', icon: '📱', color: '#3b82f6' },
+      { id: 'cat_extra', name: 'Svago & Extra', icon: '🎮', color: '#8b5cf6' }
+    ];
+
+    function buildSeedData() {
+      const m = getCurrentMonthStr();
+      const salariesData = [
+        { month: '2025-10', amount: 133.10, note: 'Competenza Ott 2025 • Pagato il 15/11/2025' },
+        { month: '2025-11', amount: 1051.14, note: 'Competenza Nov 2025 • Pagato il 15/12/2025' },
+        { month: '2025-12', amount: 1009.46, note: 'Competenza Dic 2025 • Pagato il 15/01/2026' },
+        { month: '2026-01', amount: 851.02, note: 'Competenza Gen 2026 • Pagato il 15/02/2026' },
+        { month: '2026-02', amount: 1300.99, note: 'Competenza Feb 2026 • Pagato il 15/03/2026' },
+        { month: '2026-03', amount: 936.77, note: 'Competenza Mar 2026 • Pagato il 15/04/2026' },
+        { month: '2026-04', amount: 965.83, note: 'Competenza Apr 2026 • Pagato il 15/05/2026' },
+        { month: '2026-05', amount: 865.28, note: 'Competenza Mag 2026 • Pagato il 15/06/2026' },
+        { month: '2026-06', amount: 926.54, note: 'Competenza Giu 2026 • Pagato il 15/07/2026' },
+        { month: '2026-07', amount: 1346.45, note: 'Competenza Lug 2026 • Pagato il 15/08/2026' },
+        { month: '2026-08', amount: 990.69, note: 'Competenza Ago 2026 • Pagato il 15/09/2026' },
+        { month: '2026-09', amount: 1451.23, note: 'Competenza Set 2026 • Pagato il 15/10/2026' },
+        { month: '2026-10', amount: 1387.66, note: 'Competenza Ott 2026 • Pagato il 15/11/2026' }
+      ];
+
+      const papaSeed = [
+        { id: 'papa_2026_01', type: 'pizzeria', amount: 1000.00, date: '2026-01-10', note: 'Gennaio 2026 — Versamento Pizzeria (1.000 €)' },
+        { id: 'papa_2026_02', type: 'pizzeria', amount: 500.00, date: '2026-02-10', note: 'Febbraio 2026 — Rata Pizzeria (500 €)' },
+        { id: 'papa_2026_03', type: 'pizzeria', amount: 500.00, date: '2026-03-10', note: 'Marzo 2026 — Rata Pizzeria (500 €)' },
+        { id: 'papa_2026_04', type: 'pizzeria', amount: 500.00, date: '2026-04-10', note: 'Aprile 2026 — Rata Pizzeria (500 €)' },
+        { id: 'papa_2026_05', type: 'pizzeria', amount: 500.00, date: '2026-05-10', note: 'Maggio 2026 — Rata Pizzeria (500 €)' },
+        { id: 'papa_2026_06', type: 'pizzeria', amount: 500.00, date: '2026-06-10', note: 'Giugno 2026 — Rata Pizzeria (500 €)' },
+        { id: 'papa_2026_07', type: 'pizzeria', amount: 500.00, date: '2026-07-10', note: 'Luglio 2026 — Rata Pizzeria (500 €)' },
+        { id: 'papa_2026_08', type: 'pizzeria', amount: 500.00, date: '2026-08-10', note: 'Agosto 2026 — Rata Pizzeria (500 €)' },
+        { id: 'papa_2026_09', type: 'pizzeria', amount: 250.00, date: '2026-09-10', note: 'Settembre 2026 — Rata Pizzeria ridotta (250 €)' },
+        { id: 'papa_2026_10', type: 'pizzeria', amount: 500.00, date: '2026-10-10', note: 'Ottobre 2026 — Rata Pizzeria (500 €)' },
+        { id: 'papa_2026_11', type: 'pizzeria', amount: 500.00, date: '2026-11-10', note: 'Novembre 2026 — Rata Pizzeria (500 €)' }
+      ];
+
+      return {
+        plan: {
+          income: 1300,
+          pizzeria: 500,
+          fixed: 200,
+          variable: 300,
+          fines: 100
+        },
+        salaryHistory: salariesData.map((s, idx) => ({
+          id: 'sal_' + (idx + 1),
+          month: s.month,
+          payoutDate: getPayoutDateFromCompetency(s.month),
+          amount: s.amount,
+          note: s.note
+        })),
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        movements: [
+          {
+            id: 'mov_1',
+            type: 'income',
+            amount: 1387.66,
+            date: '2026-11-15',
+            title: 'Stipendio Competenza Ott 2026 (Incasso 15 Nov)',
+            categoryId: null,
+            isPending: false,
+            dueDate: null,
+            custodySettled: false
+          },
+          {
+            id: 'mov_2',
+            type: 'expense',
+            amount: 45.00,
+            date: getTodayStr(),
+            title: 'Rifornimento Benzina',
+            categoryId: 'cat_car',
+            isPending: false,
+            dueDate: null,
+            custodySettled: false
+          },
+          {
+            id: 'mov_3',
+            type: 'expense',
+            amount: 28.50,
+            date: getTodayStr(),
+            title: 'Cena fuori / Panino',
+            categoryId: 'cat_food',
+            isPending: false,
+            dueDate: null,
+            custodySettled: false
+          },
+          {
+            id: 'mov_4',
+            type: 'expense',
+            amount: 62.00,
+            date: getTodayStr(),
+            title: 'Multa Divieto Sosta (Sconto 5gg)',
+            categoryId: 'cat_fines',
+            isPending: true,
+            dueDate: getRelativeDateStr(4),
+            custodySettled: false
+          },
+          {
+            id: 'mov_5',
+            type: 'custody',
+            amount: 80.00,
+            date: getTodayStr(),
+            title: 'Soldi ricevuti per pagare bolletta luce condivisa',
+            categoryId: null,
+            isPending: false,
+            dueDate: null,
+            custodySettled: false
+          }
+        ],
+        papaLedger: papaSeed,
+        papaFilter: 'ALL'
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildSeedData();
+        const parsed = JSON.parse(raw);
+        if (!parsed.categories || !parsed.categories.length) {
+          parsed.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        }
+        if (!Array.isArray(parsed.salaryHistory)) {
+          parsed.salaryHistory = [];
+        }
+        return parsed;
+      } catch (e) {
+        return buildSeedData();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Errore nel salvataggio locale', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 2. UTILITY FORMATTAZIONE & NOTIFICHE TOAST
+    // =========================================================================
+    function formatEuro(val, showPlus = false) {
+      const num = Number(val) || 0;
+      const absFormatted = Math.abs(num).toLocaleString('it-IT', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      if (num < 0) return `- € ${absFormatted}`;
+      if (showPlus && num > 0) return `+ € ${absFormatted}`;
+      return `€ ${absFormatted}`;
+    }
+
+    function formatDateIt(isoStr) {
+      if (!isoStr) return '';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+        ? 'bg-blue-600 text-white'
+        : 'bg-slate-900 text-white';
+      el.className = `${colors} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto transition-all`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // 3. NAVIGAZIONE TAB & MODALI
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      // Desktop nav buttons
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-xs'
+          : 'nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+      });
+
+      // Mobile nav buttons
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl text-slate-900 font-bold bg-slate-100'
+          : 'mobile-nav-btn flex flex-col items-center py-1.5 px-3 rounded-xl text-slate-500 font-medium';
+      });
+
+      if (tabId === 'simulator') renderSankey();
+      renderAll();
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 4. LOGICA DASHBOARD, TETTO SETTIMANALE & STATISTICHE CATEGORIE
+    // =========================================================================
+    function getWeekOfMonth(dateObj) {
+      const day = dateObj.getDate();
+      if (day <= 7) return 1;
+      if (day <= 14) return 2;
+      if (day <= 21) return 3;
+      return 4;
+    }
+
+    function renderDashboard() {
+      const selectedMonth = document.getElementById('dashboardMonthPicker').value || getCurrentMonthStr();
+      const now = new Date();
+      const currentWeek = getWeekOfMonth(now);
+      document.getElementById('weekIndicatorText').textContent = `Settimana ${currentWeek} di 4 del mese`;
+
+      // Filtra movimenti del mese selezionato
+      const monthMovs = appState.movements.filter(m => m.date.startsWith(selectedMonth));
+
+      const recordedTxIncome = monthMovs
+        .filter(m => m.type === 'income')
+        .reduce((acc, m) => acc + Number(m.amount), 0);
+
+      // Se per il mese scelto non è stata inserita un'entrata manuale nei movimenti, usa lo stipendio registrato nello Storico Stipendi per quel mese
+      const salaryForMonth = appState.salaryHistory.find(s => s.month === selectedMonth);
+      const realIncome = recordedTxIncome > 0
+        ? recordedTxIncome
+        : (salaryForMonth ? Number(salaryForMonth.amount) : 0);
+
+      const realExpense = monthMovs
+        .filter(m => m.type === 'expense')
+        .reduce((acc, m) => acc + Number(m.amount), 0);
+
+      const realBalance = realIncome - realExpense;
+
+      document.getElementById('kpiRealBalance').textContent = formatEuro(realBalance);
+      document.getElementById('kpiRealBalance').className = `text-3xl font-extrabold mt-2 ${realBalance >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+      document.getElementById('kpiRealIncome').textContent = formatEuro(realIncome);
+      document.getElementById('kpiRealExpense').textContent = formatEuro(realExpense);
+
+      // Calcolo Budget Settimanale Variabili
+      const weeklyTarget = (Number(appState.plan.variable) || 0) / 4;
+      const currentWeekExpenses = monthMovs
+        .filter(m => m.type === 'expense' && getWeekOfMonth(new Date(m.date)) === currentWeek)
+        .reduce((acc, m) => acc + Number(m.amount), 0);
+
+      const weeklyRemaining = weeklyTarget - currentWeekExpenses;
+      const pctUsed = weeklyTarget > 0 ? Math.min(100, Math.round((currentWeekExpenses / weeklyTarget) * 100)) : 0;
+
+      document.getElementById('kpiWeeklyRemaining').textContent = formatEuro(weeklyRemaining);
+      document.getElementById('kpiWeeklyRemaining').className = `text-3xl font-extrabold ${weeklyRemaining >= 0 ? 'text-white' : 'text-rose-400'}`;
+      document.getElementById('kpiWeeklyTarget').textContent = `/ ${formatEuro(weeklyTarget)} sett.`;
+      document.getElementById('weeklySpentLabel').textContent = `Speso questa sett: ${formatEuro(currentWeekExpenses)}`;
+
+      const bar = document.getElementById('weeklyProgressBar');
+      const badge = document.getElementById('weeklyBadgeStatus');
+      bar.style.width = `${pctUsed}%`;
+
+      if (weeklyRemaining < 0) {
+        bar.className = 'bg-rose-500 h-full rounded-full transition-all duration-300';
+        badge.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-rose-500/20 text-rose-300';
+        badge.textContent = 'Sforato';
+      } else if (pctUsed > 75) {
+        bar.className = 'bg-amber-400 h-full rounded-full transition-all duration-300';
+        badge.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-500/20 text-amber-300';
+        badge.textContent = 'Attenzione';
+      } else {
+        bar.className = 'bg-emerald-400 h-full rounded-full transition-all duration-300';
+        badge.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-500/20 text-emerald-300';
+        badge.textContent = 'In linea';
+      }
+
+      // Soldi in Custodia / Temporanei attivi
+      const activeCustody = appState.movements.filter(m => m.type === 'custody' && !m.custodySettled);
+      const custodyTotal = activeCustody.reduce((acc, m) => acc + Number(m.amount), 0);
+      document.getElementById('kpiCustodyBalance').textContent = formatEuro(custodyTotal);
+      document.getElementById('custodyItemsCount').textContent = `${activeCustody.length} voci attive`;
+
+      // Riepilogo Rapido Conto Papà
+      const papaTotals = calculatePapaTotals();
+      document.getElementById('dashPapaTotal').textContent = formatEuro(papaTotals.netBalance, true);
+      document.getElementById('dashPapaTotal').className = `text-2xl sm:text-3xl font-extrabold ${papaTotals.netBalance >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      document.getElementById('dashPapaBreakdown').textContent =
+        `Pizzeria: +€${papaTotals.pizzeriaTotal} • Extra: +€${papaTotals.extraTotal} • Rimborsi: -€${papaTotals.repaymentTotal}`;
+
+      // Riepilogo Scadenze & Multe in sospeso
+      const pendingMovs = appState.movements.filter(m => m.isPending);
+      const pendingSum = pendingMovs.reduce((acc, m) => acc + Number(m.amount), 0);
+      document.getElementById('dashPendingTotal').textContent = formatEuro(pendingSum);
+      document.getElementById('dashPendingCount').textContent = `${pendingMovs.length} in sospeso`;
+
+      if (pendingMovs.length > 0) {
+        const sorted = [...pendingMovs].sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+        const first = sorted[0];
+        document.getElementById('dashNextDueText').textContent = `Prossima: ${first.title}${first.dueDate ? ' entro il ' + formatDateIt(first.dueDate) : ''}`;
+      } else {
+        document.getElementById('dashNextDueText').textContent = 'Nessuna multa o scadenza in sospeso';
+      }
+
+      populateCategoryDropdowns();
+      renderDashboardStats();
+    }
+
+    function onDashboardMonthChange() {
+      const selectedMonth = document.getElementById('dashboardMonthPicker').value;
+      const salForMonth = appState.salaryHistory.find(s => s.month === selectedMonth);
+      if (salForMonth && Number(salForMonth.amount) > 0) {
+        appState.plan.income = Number(salForMonth.amount);
+        saveState();
+        syncSimulatorInputs();
+      }
+      renderDashboard();
+    }
+
+    function renderDashboardStats() {
+      const selectedMonth = document.getElementById('dashboardMonthPicker').value || getCurrentMonthStr();
+      const filterCat = document.getElementById('dashCategoryFilter').value || 'ALL';
+
+      const expenses = appState.movements.filter(m => m.type === 'expense' && m.date.startsWith(selectedMonth));
+
+      const donutSvg = document.getElementById('donutChartSvg');
+      const barsList = document.getElementById('categoryBarsList');
+
+      if (filterCat !== 'ALL') {
+        // Vista singola categoria isolata
+        const cat = appState.categories.find(c => c.id === filterCat) || { name: 'Categoria', icon: '📌', color: '#0f172a' };
+        const catMovs = expenses.filter(m => m.categoryId === filterCat);
+        const catSum = catMovs.reduce((acc, m) => acc + Number(m.amount), 0);
+        const totalAll = expenses.reduce((acc, m) => acc + Number(m.amount), 0);
+        const share = totalAll > 0 ? Math.round((catSum / totalAll) * 100) : 0;
+
+        document.getElementById('donutCenterLabel').textContent = cat.name;
+        document.getElementById('donutCenterValue').textContent = formatEuro(catSum);
+
+        donutSvg.innerHTML = `
+          <circle cx="100" cy="100" r="72" fill="none" stroke="#e2e8f0" stroke-width="24"></circle>
+          <circle cx="100" cy="100" r="72" fill="none" stroke="${cat.color}" stroke-width="24"
+            stroke-dasharray="${(share / 100) * 452.4} 452.4" stroke-linecap="round"></circle>
+        `;
+
+        barsList.innerHTML = `
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl">${cat.icon}</span>
+                <div>
+                  <div class="font-bold text-slate-900">${cat.name}</div>
+                  <div class="text-xs text-slate-500">${catMovs.length} spese registrate nel mese (${share}% del totale)</div>
+                </div>
+              </div>
+              <div class="text-xl font-extrabold text-slate-900">${formatEuro(catSum)}</div>
+            </div>
+            <div class="divide-y divide-slate-200/70 pt-2">
+              ${catMovs.length ? catMovs.map(m => `
+                <div class="py-2 flex justify-between text-xs">
+                  <span class="font-medium text-slate-700">${formatDateIt(m.date)} — ${m.title}</span>
+                  <span class="font-bold text-slate-900">${formatEuro(m.amount)}</span>
+                </div>
+              `).join('') : '<p class="text-xs text-slate-400 py-2">Nessuna spesa in questa categoria per il mese scelto.</p>'}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Vista panoramica tutte le categorie
+      const totalExp = expenses.reduce((acc, m) => acc + Number(m.amount), 0);
+      document.getElementById('donutCenterLabel').textContent = 'Totale Speso';
+      document.getElementById('donutCenterValue').textContent = formatEuro(totalExp);
+
+      const grouped = appState.categories.map(cat => {
+        const sum = expenses.filter(m => m.categoryId === cat.id).reduce((acc, m) => acc + Number(m.amount), 0);
+        return { ...cat, sum };
+      }).filter(item => item.sum > 0).sort((a, b) => b.sum - a.sum);
+
+      if (grouped.length === 0) {
+        donutSvg.innerHTML = `<circle cx="100" cy="100" r="72" fill="none" stroke="#e2e8f0" stroke-width="24"></circle>`;
+        barsList.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">Nessuna spesa registrata in questo mese. Clicca "+ Spesa Personale" per iniziare.</div>`;
+        return;
+      }
+
+      const circumference = 2 * Math.PI * 72; // ~452.39
+      let cumulativeOffset = 0;
+      donutSvg.innerHTML = grouped.map(item => {
+        const pct = item.sum / totalExp;
+        const dash = pct * circumference;
+        const circle = `
+          <circle cx="100" cy="100" r="72" fill="none" stroke="${item.color}" stroke-width="24"
+            stroke-dasharray="${dash} ${circumference}" stroke-dashoffset="${-cumulativeOffset}"></circle>
+        `;
+        cumulativeOffset += dash;
+        return circle;
+      }).join('');
+
+      barsList.innerHTML = grouped.map(item => {
+        const pct = Math.round((item.sum / totalExp) * 100);
+        return `
+          <div onclick="document.getElementById('dashCategoryFilter').value='${item.id}'; renderDashboardStats();" class="cursor-pointer group">
+            <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
+              <div class="flex items-center gap-2">
+                <span>${item.icon}</span>
+                <span class="font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">${item.name}</span>
+                <span class="text-xs text-slate-400">(${pct}%)</span>
+              </div>
+              <span class="font-bold text-slate-900">${formatEuro(item.sum)}</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width: ${pct}%; background-color: ${item.color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. SIMULATORE CASHFLOW & GRAFICO SANKEY SVG FLUIDO
+    // =========================================================================
+    function syncSimulatorInputs() {
+      const p = appState.plan;
+      document.getElementById('sliderIncome').value = p.income;
+      document.getElementById('inputIncome').value = p.income;
+
+      document.getElementById('sliderPizzeria').value = p.pizzeria;
+      document.getElementById('inputPizzeria').value = p.pizzeria;
+
+      document.getElementById('sliderFixed').value = p.fixed;
+      document.getElementById('inputFixed').value = p.fixed;
+
+      document.getElementById('sliderVariable').value = p.variable;
+      document.getElementById('inputVariable').value = p.variable;
+
+      document.getElementById('sliderFines').value = p.fines;
+      document.getElementById('inputFines').value = p.fines;
+
+      renderSankey();
+    }
+
+    function updateSimulatorFromSlider(key, rawVal) {
+      const val = Math.max(0, Number(rawVal) || 0);
+      appState.plan[key] = val;
+      syncSimulatorInputs();
+    }
+
+    function applySimulatorPlan() {
+      saveState();
+      renderDashboard();
+      showToast('Piano mensile salvato! Tetto settimanale aggiornato.');
+    }
+
+    function renderSankey() {
+      const p = appState.plan;
+      const income = Math.max(100, Number(p.income) || 0);
+      const pizzeria = Number(p.pizzeria) || 0;
+      const fixed = Number(p.fixed) || 0;
+      const variable = Number(p.variable) || 0;
+      const fines = Number(p.fines) || 0;
+
+      const totalOut = pizzeria + fixed + variable + fines;
+      const savings = income - totalOut;
+      const savingsRate = income > 0 ? Math.round((savings / income) * 100) : 0;
+
+      document.getElementById('simTotalExpenses').textContent = `€ ${totalOut.toLocaleString('it-IT')}`;
+      const savEl = document.getElementById('simSavingsValue');
+      savEl.textContent = `${savings < 0 ? '-' : ''}€ ${Math.abs(savings).toLocaleString('it-IT')}`;
+      savEl.className = `text-xl sm:text-3xl font-extrabold ${savings >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      const rateEl = document.getElementById('simSavingsRate');
+      rateEl.textContent = `${savingsRate}%`;
+      rateEl.className = `text-xl sm:text-3xl font-extrabold ${savingsRate >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      document.getElementById('simWeeklyPreview').textContent =
+        `Budget settimanale variabili: ${formatEuro(variable / 4)} / sett.`;
+
+      // Costruzione SVG Sankey a 3 colonne (Entrate -> Uscite Totali / Risparmio -> Categorie)
+      const svg = document.getElementById('sankeySvg');
+      const totalScale = Math.max(income, totalOut, 1);
+      const maxBarH = 210;
+      const topY = 40;
+
+      // Colonna 1: Entrate
+      const x1 = 110;
+      const wNode = 18;
+      const hIncome = Math.max(24, (income / totalScale) * maxBarH);
+
+      // Colonna 2: Uscite Totali + Margine/Risparmio
+      const x2 = 365;
+      const posSavings = Math.max(0, savings);
+      const hOut = Math.max(12, (totalOut / totalScale) * maxBarH);
+      const hSav = posSavings > 0 ? Math.max(12, (posSavings / totalScale) * maxBarH) : 0;
+      const gap2 = hSav > 0 ? 22 : 0;
+      const yOut = topY;
+      const ySav = yOut + hOut + gap2;
+
+      // Colonna 3: Categorie di spesa
+      const x3 = 600;
+      const cats = [
+        { label: `Rata Pizzeria (€${pizzeria})`, val: pizzeria, color: '#22c55e', fill: 'rgba(34, 197, 94, 0.26)' },
+        { label: `Fisse & Auto (€${fixed})`, val: fixed, color: '#facc15', fill: 'rgba(250, 204, 21, 0.28)' },
+        { label: `Cibo & Variabili (€${variable})`, val: variable, color: '#6366f1', fill: 'rgba(99, 102, 241, 0.24)' },
+        { label: `Multe/Imprevisti (€${fines})`, val: fines, color: '#f43f5e', fill: 'rgba(244, 63, 94, 0.24)' }
+      ];
+
+      const gap3 = 14;
+      let currY3 = 22;
+      const catNodes = cats.map(c => {
+        const h = c.val > 0 ? Math.max(10, (c.val / totalScale) * maxBarH) : 4;
+        const node = { ...c, y: currY3, h };
+        currY3 += h + gap3;
+        return node;
+      });
+
+      function ribbonPath(xStart, yStartTop, yStartBot, xEnd, yEndTop, yEndBot) {
+        const cx = (xStart + xEnd) / 2;
+        return `M ${xStart} ${yStartTop}
+                C ${cx} ${yStartTop}, ${cx} ${yEndTop}, ${xEnd} ${yEndTop}
+                L ${xEnd} ${yEndBot}
+                C ${cx} ${yEndBot}, ${cx} ${yStartBot}, ${xStart} ${yStartBot} Z`;
+      }
+
+      // Flusso Entrate -> Uscite Totali
+      const incomeOutShareH = hIncome * (Math.min(totalOut, income) / income);
+      const pathIncToOut = ribbonPath(
+        x1 + wNode, topY, topY + incomeOutShareH,
+        x2, yOut, yOut + hOut
+      );
+
+      // Flusso Entrate -> Risparmio
+      const pathIncToSav = posSavings > 0 ? ribbonPath(
+        x1 + wNode, topY + incomeOutShareH, topY + hIncome,
+        x2, ySav, ySav + hSav
+      ) : '';
+
+      // Flussi Uscite Totali -> Singole Categorie
+      let cursorOutY = yOut;
+      const catPathsHtml = catNodes.map(cn => {
+        const shareH = totalOut > 0 ? (cn.val / totalOut) * hOut : 0;
+        const path = cn.val > 0 ? ribbonPath(
+          x2 + wNode, cursorOutY, cursorOutY + shareH,
+          x3, cn.y, cn.y + cn.h
+        ) : '';
+        cursorOutY += shareH;
+
+        return `
+          ${path ? `<path d="${path}" fill="${cn.fill}"></path>` : ''}
+          <rect x="${x3}" y="${cn.y}" width="${wNode}" height="${cn.h}" rx="5" fill="${cn.color}"></rect>
+          <text x="${x3 + wNode + 10}" y="${cn.y + cn.h / 2 + 4}" font-size="12" font-weight="600" fill="#1e293b">${cn.label}</text>
+        `;
+      }).join('');
+
+      svg.innerHTML = `
+        <!-- Flussi principali -->
+        <path d="${pathIncToOut}" fill="rgba(248, 113, 113, 0.30)"></path>
+        ${pathIncToSav ? `<path d="${pathIncToSav}" fill="rgba(16, 185, 129, 0.28)"></path>` : ''}
+
+        <!-- Nodo Entrate -->
+        <rect x="${x1}" y="${topY}" width="${wNode}" height="${hIncome}" rx="6" fill="#2563eb"></rect>
+        <text x="${x1 - 12}" y="${topY + hIncome / 2 - 4}" text-anchor="end" font-size="13" font-weight="700" fill="#0f172a">Entrate</text>
+        <text x="${x1 - 12}" y="${topY + hIncome / 2 + 12}" text-anchor="end" font-size="12" font-weight="600" fill="#475569">€ ${income.toLocaleString('it-IT')}</text>
+
+        <!-- Nodo Uscite Totali -->
+        <text x="${x2 + wNode / 2}" y="${yOut - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Uscite Totali</text>
+        <rect x="${x2}" y="${yOut}" width="${wNode}" height="${hOut}" rx="6" fill="#f87171"></rect>
+
+        <!-- Nodo Risparmio -->
+        ${posSavings > 0 ? `
+          <rect x="${x2}" y="${ySav}" width="${wNode}" height="${hSav}" rx="6" fill="#059669"></rect>
+          <text x="${x2 + wNode / 2}" y="${ySav + hSav + 16}" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">Risparmio (€${posSavings})</text>
+        ` : ''}
+
+        <!-- Categorie Destra -->
+        ${catPathsHtml}
+      `;
+    }
+
+    // =========================================================================
+    // 5B. STORICO STIPENDI MENSILI ("QUANTI SOLDI AVEVO OGNI MESE")
+    // =========================================================================
+    function openSalaryModal(editMonth = null) {
+      const activeMonth = editMonth || document.getElementById('dashboardMonthPicker').value || getCurrentMonthStr();
+      const existing = appState.salaryHistory.find(s => s.month === activeMonth);
+
+      document.getElementById('salaryModalTitle').textContent = existing
+        ? `Modifica Stipendio — ${formatMonthLabelIt(activeMonth)}`
+        : 'Registra Stipendio Mensile';
+      document.getElementById('salMonthInput').value = activeMonth;
+      document.getElementById('salAmountInput').value = existing ? existing.amount : (appState.plan.income || '');
+      document.getElementById('salNoteInput').value = existing ? (existing.note || '') : '';
+      document.getElementById('salApplyToPlanCheck').checked = true;
+
+      openModal('salaryModal');
+    }
+
+    function saveSalaryEntry(e) {
+      e.preventDefault();
+      const month = document.getElementById('salMonthInput').value;
+      const amount = Math.max(0, parseFloat(document.getElementById('salAmountInput').value) || 0);
+      const note = document.getElementById('salNoteInput').value.trim();
+      const applyToPlan = document.getElementById('salApplyToPlanCheck').checked;
+
+      if (!month) return;
+
+      const idx = appState.salaryHistory.findIndex(s => s.month === month);
+      if (idx >= 0) {
+        appState.salaryHistory[idx] = {
+          ...appState.salaryHistory[idx],
+          month,
+          amount,
+          note
+        };
+      } else {
+        appState.salaryHistory.push({
+          id: 'sal_' + Date.now(),
+          month,
+          amount,
+          note
+        });
+      }
+
+      if (applyToPlan) {
+        appState.plan.income = amount;
+      }
+
+      saveState();
+      closeModal('salaryModal');
+      renderAll();
+      showToast(`Stipendio di ${formatMonthLabelIt(month)} salvato (${formatEuro(amount)})!`);
+    }
+
+    function applySalaryToSimulator(salaryId) {
+      const entry = appState.salaryHistory.find(s => s.id === salaryId);
+      if (!entry) return;
+      appState.plan.income = Number(entry.amount) || 0;
+      document.getElementById('dashboardMonthPicker').value = entry.month;
+      saveState();
+      syncSimulatorInputs();
+      renderDashboard();
+      showToast(`Applicato stipendio di ${formatMonthLabelIt(entry.month)} (${formatEuro(entry.amount)}) al simulatore!`);
+    }
+
+    function syncSalaryFromHistoryForCurrentMonth() {
+      const m = document.getElementById('dashboardMonthPicker').value || getCurrentMonthStr();
+      const entry = appState.salaryHistory.find(s => s.month === m);
+      if (!entry) {
+        showToast(`Nessuno stipendio salvato per ${formatMonthLabelIt(m)}. Aggiungilo qui sotto!`, 'info');
+        openSalaryModal(m);
+        return;
+      }
+      appState.plan.income = Number(entry.amount) || 0;
+      saveState();
+      syncSimulatorInputs();
+      renderDashboard();
+      showToast(`Entrate impostate a ${formatEuro(entry.amount)} (${formatMonthLabelIt(m)})`);
+    }
+
+    function deleteSalaryEntry(salaryId) {
+      appState.salaryHistory = appState.salaryHistory.filter(s => s.id !== salaryId);
+      saveState();
+      renderAll();
+      showToast('Voce stipendio rimossa dallo storico', 'info');
+    }
+
+    function renderSalaryHistory() {
+      const sorted = [...appState.salaryHistory].sort((a, b) => a.month.localeCompare(b.month));
+      const listEl = document.getElementById('salaryHistoryList');
+
+      if (sorted.length === 0) {
+        document.getElementById('salStatLatest').textContent = '€ 0,00';
+        document.getElementById('salStatLatestMonth').textContent = 'Nessun mese';
+        document.getElementById('salStatAvg').textContent = '€ 0,00';
+        document.getElementById('salStatCount').textContent = '0 mesi registrati';
+        document.getElementById('salStatDiff').textContent = '€ 0,00';
+        document.getElementById('salStatTotal').textContent = '€ 0,00';
+        listEl.innerHTML = `<div class="py-8 text-center text-sm text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Nessuno stipendio nello storico. Clicca "+ Aggiungi / Modifica Stipendio Mese" per iniziare.</div>`;
+        return;
+      }
+
+      const totalEarned = sorted.reduce((acc, s) => acc + Number(s.amount), 0);
+      const avgEarned = totalEarned / sorted.length;
+      const recentSlice = sorted.slice(-4);
+      const recentAvg = recentSlice.reduce((acc, s) => acc + Number(s.amount), 0) / recentSlice.length;
+      const latest = sorted[sorted.length - 1];
+      const prev = sorted.length > 1 ? sorted[sorted.length - 2] : null;
+      const diff = prev ? Number(latest.amount) - Number(prev.amount) : 0;
+      const maxVal = Math.max(...sorted.map(s => Number(s.amount)), 1);
+
+      document.getElementById('salStatLatest').textContent = formatEuro(latest.amount);
+      const latestPayout = latest.payoutDate || getPayoutDateFromCompetency(latest.month);
+      document.getElementById('salStatLatestMonth').textContent = `${formatMonthLabelIt(latest.month)} • Incasso ${formatDateIt(latestPayout)}`;
+      document.getElementById('salStatAvg').textContent = formatEuro(avgEarned);
+      document.getElementById('salStatCount').textContent = `${sorted.length} ${sorted.length === 1 ? 'mese registrato' : 'mesi registrati'}`;
+      document.getElementById('salStatRecentAvg').textContent = formatEuro(recentAvg);
+
+      const diffEl = document.getElementById('salStatDiff');
+      diffEl.textContent = prev ? `${formatEuro(diff, true)} vs mese prec.` : 'Primo mese';
+      diffEl.className = `text-[11px] font-semibold mt-0.5 ${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      document.getElementById('salStatTotal').textContent = formatEuro(totalEarned);
+
+      // Mostra dal più recente al più vecchio
+      const descList = [...sorted].reverse();
+      const activePlanIncome = Number(appState.plan.income) || 0;
+
+      listEl.innerHTML = descList.map(item => {
+        const amt = Number(item.amount) || 0;
+        const barPct = Math.min(100, Math.round((amt / maxVal) * 100));
+        const isApplied = Math.abs(amt - activePlanIncome) < 0.01;
+        const payoutDate = item.payoutDate || getPayoutDateFromCompetency(item.month);
+
+        return `
+          <div class="bg-slate-50/90 hover:bg-slate-100/80 transition-colors rounded-2xl p-4 border ${isApplied ? 'border-blue-300 bg-blue-50/40' : 'border-slate-200/70'} space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm sm:text-base font-extrabold text-slate-900 capitalize">${formatMonthLabelIt(item.month)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/80 text-slate-700">Incasso: ${formatDateIt(payoutDate)}</span>
+                  ${isApplied ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Attivo nel Simulatore</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5 truncate">${item.note || 'Netto mensile registrato'}</p>
+              </div>
+
+              <div class="flex items-center justify-between sm:justify-end gap-2.5">
+                <span class="text-lg font-extrabold text-emerald-600">${formatEuro(amt)}</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="applySalaryToSimulator('${item.id}')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold transition cursor-pointer">
+                    Usa nel Piano
+                  </button>
+                  <button type="button" onclick="openSalaryModal('${item.month}')" title="Modifica" class="min-w-[38px] min-h-[38px] rounded-xl bg-white hover:bg-slate-200/70 text-slate-700 border border-slate-200 text-xs font-bold flex items-center justify-center cursor-pointer">
+                    ✏️
+                  </button>
+                  <button type="button" onclick="deleteSalaryEntry('${item.id}')" title="Elimina" class="min-w-[38px] min-h-[38px] rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-bold flex items-center justify-center cursor-pointer">
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="w-full bg-slate-200/80 h-2 rounded-full overflow-hidden">
+              <div class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: ${barPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. MOVIMENTI, CUSTODIA, MULTE & CATEGORIE PERSONALIZZABILI
+    // =========================================================================
+    function populateCategoryDropdowns() {
+      const optionsHtml = appState.categories
+        .map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`)
+        .join('');
+
+      document.getElementById('movCategory').innerHTML = optionsHtml;
+
+      const dashFilter = document.getElementById('dashCategoryFilter');
+      const prevDash = dashFilter.value;
+      dashFilter.innerHTML = `<option value="ALL">Tutte le categorie (Panoramica)</option>` + optionsHtml;
+      if (prevDash) dashFilter.value = prevDash;
+
+      const movFilter = document.getElementById('movFilterCategory');
+      const prevMov = movFilter.value;
+      movFilter.innerHTML = `<option value="ALL">Tutte le categorie</option>` + optionsHtml;
+      if (prevMov) movFilter.value = prevMov;
+    }
+
+    function openMovementModal(presetType = 'expense') {
+      document.getElementById('movementForm').reset();
+      document.getElementById('movDate').value = getTodayStr();
+      document.getElementById('movDueDateBox').classList.add('hidden');
+      populateCategoryDropdowns();
+      setModalMovType(presetType === 'income_custody' ? 'custody' : presetType);
+      openModal('movementModal');
+    }
+
+    function setModalMovType(type) {
+      document.getElementById('movTypeInput').value = type;
+      document.querySelectorAll('.mtype-btn').forEach(btn => {
+        const active = btn.dataset.mtype === type;
+        btn.className = active
+          ? 'mtype-btn py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer'
+          : 'mtype-btn py-2 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer';
+      });
+
+      const catWrap = document.getElementById('movCategoryWrapper');
+      const pendWrap = document.getElementById('movPendingWrapper');
+      const custodyHint = document.getElementById('custodyHintBox');
+      const titleEl = document.getElementById('movModalTitle');
+
+      if (type === 'expense') {
+        titleEl.textContent = 'Registra Spesa Personale';
+        catWrap.classList.remove('hidden');
+        pendWrap.classList.remove('hidden');
+        custodyHint.classList.add('hidden');
+      } else if (type === 'income') {
+        titleEl.textContent = 'Registra Entrata Personale';
+        catWrap.classList.add('hidden');
+        pendWrap.classList.add('hidden');
+        custodyHint.classList.add('hidden');
+      } else {
+        titleEl.textContent = 'Soldi in Custodia / Temporanei';
+        catWrap.classList.add('hidden');
+        pendWrap.classList.add('hidden');
+        custodyHint.classList.remove('hidden');
+      }
+    }
+
+    function togglePendingDate() {
+      const checked = document.getElementById('movIsPending').checked;
+      document.getElementById('movDueDateBox').classList.toggle('hidden', !checked);
+    }
+
+    function saveMovement(e) {
+      e.preventDefault();
+      const type = document.getElementById('movTypeInput').value;
+      const amount = parseFloat(document.getElementById('movAmount').value);
+      const date = document.getElementById('movDate').value;
+      const title = document.getElementById('movTitle').value.trim();
+      const categoryId = type === 'expense' ? document.getElementById('movCategory').value : null;
+      const isPending = type === 'expense' ? document.getElementById('movIsPending').checked : false;
+      const dueDate = isPending ? document.getElementById('movDueDate').value : null;
+
+      if (!amount || !title || !date) return;
+
+      appState.movements.unshift({
+        id: 'mov_' + Date.now(),
+        type,
+        amount,
+        date,
+        title,
+        categoryId,
+        isPending,
+        dueDate,
+        custodySettled: false
+      });
+
+      saveState();
+      closeModal('movementModal');
+      renderAll();
+      showToast('Movimento registrato correttamente!');
+    }
+
+    function markPendingAsPaid(id) {
+      const mov = appState.movements.find(m => m.id === id);
+      if (mov) {
+        mov.isPending = false;
+        saveState();
+        renderAll();
+        showToast(`"${mov.title}" segnata come pagata!`);
+      }
+    }
+
+    function toggleCustodySettled(id) {
+      const mov = appState.movements.find(m => m.id === id);
+      if (mov) {
+        mov.custodySettled = !mov.custodySettled;
+        saveState();
+        renderAll();
+        showToast(mov.custodySettled ? 'Somma in custodia chiusa/usata' : 'Somma in custodia riaperta');
+      }
+    }
+
+    function deleteMovement(id) {
+      appState.movements = appState.movements.filter(m => m.id !== id);
+      saveState();
+      renderAll();
+      showToast('Movimento eliminato', 'info');
+    }
+
+    function setMovementFilterType(t) {
+      document.getElementById('movFilterType').value = t;
+      renderMovementsList();
+    }
+
+    function renderMovementsList() {
+      // 1. Render Box Scadenze/Multe in sospeso
+      const pendingMovs = appState.movements.filter(m => m.isPending);
+      document.getElementById('pendingBadgeHeader').textContent = `${pendingMovs.length} attivi`;
+      const pendingContainer = document.getElementById('pendingListContainer');
+
+      if (pendingMovs.length === 0) {
+        pendingContainer.innerHTML = `<p class="text-xs text-amber-800/70 col-span-2">Nessuna multa o scadenza in sospeso al momento.</p>`;
+      } else {
+        pendingContainer.innerHTML = pendingMovs.map(m => {
+          const cat = appState.categories.find(c => c.id === m.categoryId);
+          return `
+            <div class="bg-white rounded-xl p-3.5 border border-amber-300 flex items-center justify-between gap-3 shadow-2xs">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm">${cat ? cat.icon : '⚠️'}</span>
+                  <span class="text-xs sm:text-sm font-bold text-slate-900">${m.title}</span>
+                </div>
+                <div class="text-[11px] text-amber-700 font-semibold mt-0.5">
+                  Importo: ${formatEuro(m.amount)} ${m.dueDate ? '• Scade il ' + formatDateIt(m.dueDate) : ''}
+                </div>
+              </div>
+              <button onclick="markPendingAsPaid('${m.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg shrink-0 cursor-pointer">
+                Segna Pagata
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 2. Render Lista Filtrata
+      const fMonth = document.getElementById('movFilterMonth').value;
+      const fType = document.getElementById('movFilterType').value;
+      const fCat = document.getElementById('movFilterCategory').value;
+
+      let filtered = [...appState.movements];
+      if (fMonth) filtered = filtered.filter(m => m.date.startsWith(fMonth));
+      if (fType === 'pending') {
+        filtered = filtered.filter(m => m.isPending);
+      } else if (fType !== 'ALL') {
+        filtered = filtered.filter(m => m.type === fType);
+      }
+      if (fCat !== 'ALL') {
+        filtered = filtered.filter(m => m.categoryId === fCat);
+      }
+
+      filtered.sort((a, b) => b.date.localeCompare(a.date));
+
+      const sum = filtered.reduce((acc, m) => acc + (m.type === 'expense' ? -Number(m.amount) : Number(m.amount)), 0);
+      document.getElementById('movFilteredCount').textContent = filtered.length;
+      document.getElementById('movFilteredSum').textContent = formatEuro(Math.abs(sum));
+
+      const listEl = document.getElementById('movementsListContainer');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">Nessun movimento trovato con questi filtri.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(m => {
+        const cat = appState.categories.find(c => c.id === m.categoryId);
+        let badgeHtml = '';
+        let amountClass = 'text-slate-900';
+        let sign = '-';
+
+        if (m.type === 'income') {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700">Entrata Reale</span>`;
+          amountClass = 'text-emerald-600';
+          sign = '+';
+        } else if (m.type === 'custody') {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-700">Custodia Terzi ${m.custodySettled ? '(Chiusa)' : '(Attiva)'}</span>`;
+          amountClass = 'text-blue-600';
+          sign = '⇄';
+        } else {
+          badgeHtml = cat
+            ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold" style="background-color:${cat.color}18; color:${cat.color}">${cat.icon} ${cat.name}</span>`
+            : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600">Spesa</span>`;
+          amountClass = 'text-rose-600';
+          sign = '-';
+        }
+
+        return `
+          <div class="py-3.5 flex items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-bold text-slate-900 truncate">${m.title}</span>
+                ${badgeHtml}
+                ${m.isPending ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">Da pagare</span>` : ''}
+              </div>
+              <div class="text-xs text-slate-400 flex items-center gap-3">
+                <span>${formatDateIt(m.date)}</span>
+                ${m.type === 'custody' ? `<button onclick="toggleCustodySettled('${m.id}')" class="text-blue-600 font-semibold hover:underline cursor-pointer">${m.custodySettled ? 'Riapri custodia' : 'Segna usati/restituiti'}</button>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm sm:text-base font-extrabold ${amountClass}">${sign} ${formatEuro(m.amount)}</span>
+              <button onclick="deleteMovement('${m.id}')" title="Elimina" class="text-slate-300 hover:text-rose-600 transition-colors p-1 cursor-pointer">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Gestione Categorie Personalizzabili
+    function openCategoryModal() {
+      renderCustomCategoriesList();
+      openModal('categoryModal');
+    }
+
+    function renderCustomCategoriesList() {
+      const container = document.getElementById('customCategoriesList');
+      container.innerHTML = appState.categories.map(c => `
+        <div class="py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-4 h-4 rounded-full" style="background-color:${c.color}"></span>
+            <span class="text-base">${c.icon}</span>
+            <span class="text-sm font-semibold text-slate-800">${c.name}</span>
+          </div>
+          <button onclick="deleteCategory('${c.id}')" class="text-xs text-rose-600 font-semibold hover:underline cursor-pointer">Rimuovi</button>
+        </div>
+      `).join('');
+    }
+
+    function addCustomCategory(e) {
+      e.preventDefault();
+      const icon = document.getElementById('newCatIcon').value.trim() || '📌';
+      const name = document.getElementById('newCatName').value.trim();
+      const color = document.getElementById('newCatColor').value;
+      if (!name) return;
+
+      appState.categories.push({
+        id: 'cat_' + Date.now(),
+        name,
+        icon,
+        color
+      });
+      document.getElementById('newCatName').value = '';
+      saveState();
+      populateCategoryDropdowns();
+      renderCustomCategoriesList();
+      renderDashboardStats();
+      showToast(`Categoria "${name}" aggiunta!`);
+    }
+
+    function deleteCategory(id) {
+      if (appState.categories.length <= 1) {
+        showToast('Mantieni almeno una categoria attiva', 'error');
+        return;
+      }
+      appState.categories = appState.categories.filter(c => c.id !== id);
+      saveState();
+      populateCategoryDropdowns();
+      renderCustomCategoriesList();
+      renderDashboardStats();
+    }
+
+    // =========================================================================
+    // 7. LOGICA CONTO PAPÀ (UNICO MA SEPARATO: PIZZERIA VS EXTRA VS RIMBORSI)
+    // =========================================================================
+    function calculatePapaTotals() {
+      let pizzeriaTotal = 0;
+      let extraTotal = 0;
+      let repaymentTotal = 0;
+      let pizzeriaCount = 0;
+
+      appState.papaLedger.forEach(item => {
+        const amt = Number(item.amount) || 0;
+        if (item.type === 'pizzeria') {
+          pizzeriaTotal += amt;
+          pizzeriaCount++;
+        } else if (item.type === 'extra') {
+          extraTotal += amt;
+        } else if (item.type === 'repayment') {
+          repaymentTotal += amt;
+        }
+      });
+
+      const netBalance = pizzeriaTotal + extraTotal - repaymentTotal;
+      return { pizzeriaTotal, extraTotal, repaymentTotal, netBalance, pizzeriaCount };
+    }
+
+    function openPapaModal() {
+      document.getElementById('papaDate').value = getTodayStr();
+      document.getElementById('papaAmount').value = '';
+      document.getElementById('papaNote').value = '';
+      openModal('papaModal');
+    }
+
+    function quickAddPizzeria500() {
+      const mLabel = new Date().toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+      appState.papaLedger.unshift({
+        id: 'papa_' + Date.now(),
+        type: 'pizzeria',
+        amount: 500,
+        date: getTodayStr(),
+        note: `Rata Pizzeria (${mLabel})`
+      });
+      saveState();
+      renderAll();
+      showToast('+ 500 € aggiunti al Conto Unico Papà (Pizzeria)!');
+    }
+
+    function savePapaMovement(e) {
+      e.preventDefault();
+      const type = document.querySelector('input[name="papaType"]:checked').value;
+      const amount = parseFloat(document.getElementById('papaAmount').value);
+      const date = document.getElementById('papaDate').value;
+      const note = document.getElementById('papaNote').value.trim();
+      if (!amount || !date || !note) return;
+
+      appState.papaLedger.unshift({
+        id: 'papa_' + Date.now(),
+        type,
+        amount,
+        date,
+        note
+      });
+
+      saveState();
+      closeModal('papaModal');
+      renderAll();
+      showToast('Conto Papà aggiornato!');
+    }
+
+    function deletePapaMovement(id) {
+      appState.papaLedger = appState.papaLedger.filter(i => i.id !== id);
+      saveState();
+      renderAll();
+      showToast('Voce rimossa dal conto papà', 'info');
+    }
+
+    function setPapaFilter(filter) {
+      appState.papaFilter = filter;
+      document.querySelectorAll('.papa-filter-btn').forEach(btn => {
+        const active = btn.dataset.papafilter === filter;
+        btn.className = active
+          ? 'papa-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs cursor-pointer'
+          : 'papa-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer';
+      });
+      renderPapaSection();
+    }
+
+    function renderPapaSection() {
+      const totals = calculatePapaTotals();
+
+      const heroEl = document.getElementById('papaHeroBalance');
+      heroEl.textContent = formatEuro(totals.netBalance, true);
+      heroEl.className = `text-4xl sm:text-5xl font-extrabold tracking-tight mt-3 ${totals.netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('papaStatPizzeria').textContent = `+ ${formatEuro(totals.pizzeriaTotal)}`;
+      document.getElementById('papaStatExtra').textContent = `+ ${formatEuro(totals.extraTotal)}`;
+      document.getElementById('papaStatRepaid').textContent = `- ${formatEuro(totals.repaymentTotal)}`;
+
+      // Calcolo orizzonte Aprile 2027
+      const now = new Date();
+      const targetApril2027 = new Date(2027, 3, 1); // Aprile 2027
+      const monthsLeft = Math.max(0, (targetApril2027.getFullYear() - now.getFullYear()) * 12 + (targetApril2027.getMonth() - now.getMonth()) + 1);
+      document.getElementById('papaPizzeriaInstallments').textContent = `${totals.pizzeriaCount} quote versate • ~${monthsLeft} mesi ad Apr 2027`;
+      document.getElementById('pizzeriaHorizonText').textContent = `${totals.pizzeriaCount} rate registrate (${monthsLeft} mesi rimanenti)`;
+      const progressPct = Math.min(100, Math.round((totals.pizzeriaCount / Math.max(1, totals.pizzeriaCount + monthsLeft)) * 100));
+      document.getElementById('pizzeriaHorizonBar').style.width = `${progressPct}%`;
+
+      // Lista filtrata
+      const filter = appState.papaFilter || 'ALL';
+      let items = [...appState.papaLedger].sort((a, b) => b.date.localeCompare(a.date));
+      if (filter !== 'ALL') {
+        items = items.filter(i => i.type === filter);
+      }
+
+      const listContainer = document.getElementById('papaLedgerList');
+      if (items.length === 0) {
+        listContainer.innerHTML = `<div class="py-8 text-center text-sm text-slate-400">Nessun movimento in questa vista.</div>`;
+        return;
+      }
+
+      listContainer.innerHTML = items.map(item => {
+        let badge = '';
+        let amountStr = '';
+        let colorClass = '';
+
+        if (item.type === 'pizzeria') {
+          badge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800">🍕 Quota Pizzeria</span>`;
+          amountStr = `+ ${formatEuro(item.amount)}`;
+          colorClass = 'text-emerald-600';
+        } else if (item.type === 'extra') {
+          badge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800">🛒 Extra Papà</span>`;
+          amountStr = `+ ${formatEuro(item.amount)}`;
+          colorClass = 'text-blue-600';
+        } else {
+          badge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">↩️ Rimborso Ricevuto</span>`;
+          amountStr = `- ${formatEuro(item.amount)}`;
+          colorClass = 'text-amber-600';
+        }
+
+        return `
+          <div class="py-3.5 flex items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-bold text-slate-900">${item.note}</span>
+                ${badge}
+              </div>
+              <div class="text-xs text-slate-400">${formatDateIt(item.date)}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm sm:text-base font-extrabold ${colorClass}">${amountStr}</span>
+              <button onclick="deletePapaMovement('${item.id}')" class="text-slate-300 hover:text-rose-600 p-1 cursor-pointer">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. ESPORTAZIONE PDF COLORATO, IMPAGINATO E ORGANIZZATO (jsPDF)
+    // =========================================================================
+    function openPdfModal() {
+      document.getElementById('pdfMonthInput').value = document.getElementById('dashboardMonthPicker').value || getCurrentMonthStr();
+      openModal('pdfModal');
+    }
+
+    function generateColoredPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Libreria PDF non caricata, avvio stampa browser...', 'info');
+        closeModal('pdfModal');
+        window.print();
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const scope = document.getElementById('pdfScopeSelect').value;
+      const targetMonth = document.getElementById('pdfMonthInput').value || getCurrentMonthStr();
+
+      // Palette Colori
+      const slateDark = [15, 23, 42];
+      const emerald = [5, 150, 105];
+      const emeraldLight = [236, 253, 245];
+      const blue = [37, 99, 235];
+      const blueLight = [239, 246, 255];
+      const rose = [225, 29, 72];
+      const amber = [217, 119, 6];
+
+      // --- HEADER COLORATO IN ALTO ---
+      doc.setFillColor(...slateDark);
+      doc.rect(0, 0, 210, 34, 'F');
+
+      // Barra accento smeraldo
+      doc.setFillColor(...emerald);
+      doc.rect(0, 34, 210, 2.5, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      const reportTitle = scope === 'PAPA_ONLY'
+        ? 'ESTRATTO CONTO UNICO — PIZZERIA & EXTRA'
+        : scope === 'PERSONAL_ONLY'
+        ? 'REPORT SPESE PERSONALI & SCADENZE'
+        : 'RENDICONTO FINANZIARIO & CONTO PIZZERIA';
+      doc.text(reportTitle, 14, 16);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(203, 213, 225);
+      doc.text(`Periodo riferimento: ${targetMonth}   |   Generato il: ${formatDateIt(getTodayStr())}`, 14, 25);
+
+      let yCursor = 45;
+
+      // --- SEZIONE 1: KPI RIEPILOGATIVI COLORATI ---
+      const monthMovs = appState.movements.filter(m => m.date.startsWith(targetMonth));
+      const recordedTxIncome = monthMovs.filter(m => m.type === 'income').reduce((a, b) => a + Number(b.amount), 0);
+      const salForMonth = appState.salaryHistory.find(s => s.month === targetMonth);
+      const realIncome = recordedTxIncome > 0 ? recordedTxIncome : (salForMonth ? Number(salForMonth.amount) : 0);
+      const realExpense = monthMovs.filter(m => m.type === 'expense').reduce((a, b) => a + Number(b.amount), 0);
+      const papaTotals = calculatePapaTotals();
+
+      if (scope === 'FULL' || scope === 'PERSONAL_ONLY') {
+        // 3 Box KPI
+        const boxW = 58;
+        const boxH = 22;
+
+        // Box 1: Entrate Reali
+        doc.setFillColor(...emeraldLight);
+        doc.roundedRect(14, yCursor, boxW, boxH, 3, 3, 'F');
+        doc.setFontSize(8);
+        doc.setTextColor(...emerald);
+        doc.setFont('helvetica', 'bold');
+        doc.text('ENTRATE PERSONALI', 18, yCursor + 7);
+        doc.setFontSize(13);
+        doc.text(formatEuro(realIncome), 18, yCursor + 16);
+
+        // Box 2: Uscite Reali
+        doc.setFillColor(255, 241, 242);
+        doc.roundedRect(76, yCursor, boxW, boxH, 3, 3, 'F');
+        doc.setFontSize(8);
+        doc.setTextColor(...rose);
+        doc.text('SPESE PERSONALI', 80, yCursor + 7);
+        doc.setFontSize(13);
+        doc.text(formatEuro(realExpense), 80, yCursor + 16);
+
+        // Box 3: Margine o Credito Papà
+        doc.setFillColor(...blueLight);
+        doc.roundedRect(138, yCursor, boxW, boxH, 3, 3, 'F');
+        doc.setFontSize(8);
+        doc.setTextColor(...blue);
+        doc.text(scope === 'FULL' ? 'CREDITO NETTO PAPA\'' : 'SALDO MESE', 142, yCursor + 7);
+        doc.setFontSize(13);
+        doc.text(scope === 'FULL' ? formatEuro(papaTotals.netBalance, true) : formatEuro(realIncome - realExpense), 142, yCursor + 16);
+
+        yCursor += 30;
+
+        // Tabella Spese Personali del Mese
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.setTextColor(...slateDark);
+        doc.text(`Dettaglio Movimenti Personali (${targetMonth})`, 14, yCursor);
+        yCursor += 4;
+
+        const personalRows = monthMovs.map(m => {
+          const cat = appState.categories.find(c => c.id === m.categoryId);
+          const typeLabel = m.type === 'income' ? 'Entrata' : m.type === 'custody' ? 'In Custodia' : (cat ? cat.name : 'Spesa');
+          const statusLabel = m.isPending ? `DA PAGARE (${formatDateIt(m.dueDate)})` : 'Registrato';
+          const amountLabel = m.type === 'expense' ? `- ${formatEuro(m.amount)}` : `+ ${formatEuro(m.amount)}`;
+          return [formatDateIt(m.date), m.title, typeLabel, statusLabel, amountLabel];
+        });
+
+        doc.autoTable({
+          startY: yCursor,
+          head: [['Data', 'Descrizione', 'Categoria / Tipo', 'Stato', 'Importo']],
+          body: personalRows.length ? personalRows : [['-', 'Nessun movimento nel mese selezionato', '-', '-', '€ 0,00']],
+          theme: 'striped',
+          headStyles: { fillColor: slateDark, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9 },
+          bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59] },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          columnStyles: { 4: { halign: 'right', fontStyle: 'bold' } },
+          didParseCell: function(data) {
+            if (data.section === 'body' && data.column.index === 4) {
+              const txt = String(data.cell.raw);
+              if (txt.startsWith('+')) data.cell.styles.textColor = emerald;
+              if (txt.startsWith('-')) data.cell.styles.textColor = rose;
+            }
+          }
+        });
+
+        yCursor = doc.lastAutoTable.finalY + 12;
+      }
+
+      // --- SEZIONE STORICO STIPENDI NEL REPORT COMPLETO ---
+      if (scope === 'FULL' && appState.salaryHistory.length > 0) {
+        if (yCursor > 215) {
+          doc.addPage();
+          yCursor = 20;
+        }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(12);
+        doc.setTextColor(...slateDark);
+        doc.text('Storico Stipendi Mensili Registrati', 14, yCursor);
+        yCursor += 4;
+
+        const salaryRows = [...appState.salaryHistory]
+          .sort((a, b) => b.month.localeCompare(a.month))
+          .map(s => [formatMonthLabelIt(s.month), s.note || 'Stipendio netto mensile', formatEuro(s.amount)]);
+
+        doc.autoTable({
+          startY: yCursor,
+          head: [['Mese', 'Note / Dettaglio', 'Netto Ricevuto']],
+          body: salaryRows,
+          theme: 'striped',
+          headStyles: { fillColor: blue, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9 },
+          bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59] },
+          columnStyles: { 2: { halign: 'right', fontStyle: 'bold', textColor: emerald } }
+        });
+
+        yCursor = doc.lastAutoTable.finalY + 12;
+      }
+
+      // --- SEZIONE 2: CONTO UNICO PAPÀ (PIZZERIA + EXTRA - RIMBORSI) ---
+      if (scope === 'FULL' || scope === 'PAPA_ONLY') {
+        if (yCursor > 210) {
+          doc.addPage();
+          yCursor = 20;
+        }
+
+        // Banner Riepilogo Conto Papà
+        doc.setFillColor(...emeraldLight);
+        doc.setDrawColor(...emerald);
+        doc.roundedRect(14, yCursor, 182, 26, 3, 3, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(...slateDark);
+        doc.text('RIEPILOGO CONTO UNICO PAPA\' (PIZZERIA + ANTICIPI EXTRA)', 18, yCursor + 8);
+
+        doc.setFontSize(14);
+        doc.setTextColor(...emerald);
+        doc.text(`Saldo Netto da Ricevere: ${formatEuro(papaTotals.netBalance, true)}`, 18, yCursor + 17);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(51, 65, 85);
+        doc.text(
+          `Quota Pizzeria: +${formatEuro(papaTotals.pizzeriaTotal)}   |   Anticipi Extra: +${formatEuro(papaTotals.extraTotal)}   |   Rimborsi Scalati: -${formatEuro(papaTotals.repaymentTotal)}`,
+          18,
+          yCursor + 23
+        );
+
+        yCursor += 33;
+
+        const papaRows = [...appState.papaLedger]
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .map(item => {
+            const labelTipo = item.type === 'pizzeria'
+              ? 'Quota Pizzeria (+)'
+              : item.type === 'extra'
+              ? 'Anticipo Extra (+)'
+              : 'Rimborso Ricevuto (-)';
+            const imp = item.type === 'repayment'
+              ? `- ${formatEuro(item.amount)}`
+              : `+ ${formatEuro(item.amount)}`;
+            return [formatDateIt(item.date), labelTipo, item.note, imp];
+          });
+
+        doc.autoTable({
+          startY: yCursor,
+          head: [['Data', 'Sezione Conto', 'Dettaglio Operazione', 'Variazione Saldo']],
+          body: papaRows.length ? papaRows : [['-', '-', 'Nessun movimento registrato', '€ 0,00']],
+          theme: 'grid',
+          headStyles: { fillColor: emerald, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 9 },
+          bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59] },
+          columnStyles: { 3: { halign: 'right', fontStyle: 'bold' } },
+          didParseCell: function(data) {
+            if (data.section === 'body' && data.column.index === 3) {
+              const txt = String(data.cell.raw);
+              if (txt.startsWith('+')) data.cell.styles.textColor = emerald;
+              if (txt.startsWith('-')) data.cell.styles.textColor = amber;
+            }
+          }
+        });
+      }
+
+      // Footer su ogni pagina
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`MioBudget & Conto Pizzeria — Pagina ${i} di ${pageCount}`, 14, 290);
+      }
+
+      doc.save(`Report_Finanziario_${targetMonth}.pdf`);
+      closeModal('pdfModal');
+      showToast('PDF colorato generato e scaricato!');
+    }
+
+    // =========================================================================
+    // 9. BACKUP JSON & RESET
+    // =========================================================================
+    function openSettingsModal() {
+      openModal('settingsModal');
+    }
+
+    function exportJsonBackup() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appState, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', `Backup_MioBudget_${getTodayStr()}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Backup JSON scaricato!');
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && imported.plan && Array.isArray(imported.movements)) {
+            appState = imported;
+            saveState();
+            renderAll();
+            closeModal('settingsModal');
+            showToast('Backup ripristinato con successo!');
+          } else {
+            showToast('File backup non valido', 'error');
+          }
+        } catch (err) {
+          showToast('Errore nella lettura del file JSON', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToCleanSlate() {
+      appState = {
+        plan: { income: 1300, pizzeria: 500, fixed: 200, variable: 300, fines: 100 },
+        salaryHistory: [],
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        movements: [],
+        papaLedger: [],
+        papaFilter: 'ALL'
+      };
+      saveState();
+      renderAll();
+      closeModal('settingsModal');
+      showToast('Tutti i dati di esempio sono stati azzerati. Puoi iniziare!');
+    }
+
+    // =========================================================================
+    // 10. INIZIALIZZAZIONE GLOBALE
+    // =========================================================================
+    function renderAll() {
+      renderDashboard();
+      syncSimulatorInputs();
+      renderSalaryHistory();
+      renderMovementsList();
+      renderPapaSection();
+    }
+
+    window.onload = function() {
+      const currMonth = getCurrentMonthStr();
+      document.getElementById('dashboardMonthPicker').value = currMonth;
+      document.getElementById('movFilterMonth').value = currMonth;
+      renderAll();
+    };
+  </script>
+</body>
+</html>
