@@ -148,16 +148,19 @@
 
       <!-- Navigazione Desktop -->
       <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60" aria-label="Navigazione principale">
-        <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-2xs cursor-pointer">
+        <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-2xs cursor-pointer">
           <i class="fa-solid fa-chart-pie mr-1.5 text-blue-600"></i>Dashboard
         </button>
-        <button type="button" onclick="switchTab('simulator')" data-tab="simulator" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
-          <i class="fa-solid fa-sliders mr-1.5 text-emerald-600"></i>Simulatore & Stipendi
+        <button type="button" onclick="switchTab('simulator')" data-tab="simulator" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+          <i class="fa-solid fa-sliders mr-1.5 text-emerald-600"></i>Simulatore
         </button>
-        <button type="button" onclick="switchTab('transactions')" data-tab="transactions" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
-          <i class="fa-solid fa-list-check mr-1.5 text-amber-500"></i>Movimenti & Multe
+        <button type="button" onclick="switchTab('salaries')" data-tab="salaries" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+          <i class="fa-solid fa-money-check-dollar mr-1.5 text-teal-600"></i>Stipendi
         </button>
-        <button type="button" onclick="switchTab('papa')" data-tab="papa" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+        <button type="button" onclick="switchTab('transactions')" data-tab="transactions" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
+          <i class="fa-solid fa-list-check mr-1.5 text-amber-500"></i>Movimenti
+        </button>
+        <button type="button" onclick="switchTab('papa')" data-tab="papa" class="nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer">
           <i class="fa-solid fa-pizza-slice mr-1.5 text-rose-500"></i>Conto Papà
         </button>
       </nav>
@@ -169,25 +172,38 @@
           <span>Report PDF</span>
         </button>
         <button type="button" onclick="openBackupModal()" title="Backup & Dati" class="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
-          <i class="fa-solid fa-gear text-sm"></i>
+          <i class="fa-solid fa-gear"></i>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- CONTENUTO PRINCIPALE -->
   <main class="max-w-6xl mx-auto px-4 pt-5 sm:pt-7">
 
     <!-- =====================================================================
-         TAB 1: DASHBOARD & BUDGET SETTIMANALE
+         TAB 1: DASHBOARD
     ====================================================================== -->
     <section id="tab-dashboard" class="tab-panel active space-y-6">
 
-      <!-- Selettore Mese + Pulsanti Rapidi -->
+      <!-- Selettore Mese + Anno Libero -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <label for="dashboardMonthSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Periodo:</label>
-          <select id="dashboardMonthSelect" onchange="changeSelectedMonth(this.value)" class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"></select>
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 shrink-0">Periodo:</span>
+          <select id="dashboardMonthOnlySelect" onchange="changeSelectedMonthParts()" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="01">Gennaio</option>
+            <option value="02">Febbraio</option>
+            <option value="03">Marzo</option>
+            <option value="04">Aprile</option>
+            <option value="05">Maggio</option>
+            <option value="06">Giugno</option>
+            <option value="07">Luglio</option>
+            <option value="08">Agosto</option>
+            <option value="09">Settembre</option>
+            <option value="10">Ottobre</option>
+            <option value="11">Novembre</option>
+            <option value="12">Dicembre</option>
+          </select>
+          <input type="number" id="dashboardYearInput" min="1900" max="9999" step="1" onchange="changeSelectedMonthParts()" oninput="changeSelectedMonthParts()" class="w-24 bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div class="grid grid-cols-3 sm:flex gap-2">
@@ -195,34 +211,40 @@
             <i class="fa-solid fa-minus"></i>
             <span>Spesa</span>
           </button>
-          <button type="button" onclick="openTxModal('income')" class="flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
+          <button type="button" onclick="openTxModal('income')" class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
             <i class="fa-solid fa-plus"></i>
-            <span>Entrata / Custodia</span>
+            <span>Entrata</span>
           </button>
-          <button type="button" onclick="openPapaModal()" class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
-            <i class="fa-solid fa-pizza-slice"></i>
+          <button type="button" onclick="openPapaModal()" class="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
+            <i class="fa-solid fa-pizza-slice text-emerald-400"></i>
             <span>Mov. Papà</span>
           </button>
         </div>
       </div>
 
-      <!-- KPI PRINCIPALI -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- KPI PRINCIPALI (SALDO PERSONALE REALE + BUDGET SETTIMANALE) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-        <!-- Saldo Personale Reale del Mese -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-          <div class="flex items-start justify-between">
+        <!-- Saldo Personale Reale del Mese (include riporto mesi precedenti + contanti/carta sotto) -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-3">
+          <div class="flex items-start justify-between gap-2">
             <div>
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saldo Personale Reale</span>
               <h2 id="dashRealBalance" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">€ 0,00</h2>
+              <p id="dashCarryoverNote" class="text-[11px] text-slate-500 mt-0.5">Riporto mesi prec.: € 0,00</p>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <i class="fa-solid fa-scale-balanced"></i>
             </div>
           </div>
-          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-slate-500">Entrate mie: <strong id="dashRealIncome" class="text-emerald-600">€ 0,00</strong></span>
-            <span class="text-slate-500">Uscite mie: <strong id="dashRealExpense" class="text-rose-600">€ 0,00</strong></span>
+
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-slate-600 font-medium">
+              <i class="fa-solid fa-money-bill-wave text-emerald-600 mr-1"></i>Contanti: <strong id="dashCashSub" class="text-slate-900">€ 0,00</strong>
+            </span>
+            <span class="text-slate-600 font-medium">
+              <i class="fa-regular fa-credit-card text-indigo-600 mr-1"></i>Carta / CC: <strong id="dashCardSub" class="text-slate-900">€ 0,00</strong>
+            </span>
           </div>
         </div>
 
@@ -242,7 +264,7 @@
           </div>
           <div class="mt-4">
             <div class="flex justify-between text-xs text-slate-300 mb-1.5">
-              <span>Tetto settimana: <strong id="dashWeeklyCap">€ 0</strong></span>
+              <span>Tetto Ristoranti/Uscite: <strong id="dashWeeklyCap">€ 0</strong></span>
               <span id="dashWeeklyStatusText">In regola fino a domenica</span>
             </div>
             <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
@@ -251,47 +273,6 @@
           </div>
         </div>
 
-        <!-- Soldi in Custodia / Temporanei -->
-        <div class="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-2xs flex flex-col justify-between">
-          <div class="flex items-start justify-between">
-            <div>
-              <span class="text-xs font-semibold uppercase tracking-wider text-amber-600">Soldi in Custodia / Temporanei</span>
-              <h2 id="dashCustodyBalance" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">€ 0,00</h2>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <i class="fa-solid fa-hand-holding-dollar"></i>
-            </div>
-          </div>
-          <p class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 leading-relaxed">
-            Somme temporanee o ricevute per conto di altri. <strong class="text-slate-700">Non falsano</strong> il tuo budget personale.
-          </p>
-        </div>
-
-      </div>
-
-      <!-- RIEPILOGO METODO DI PAGAMENTO: CONTANTI VS CARTA -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Pagato in Contanti (Mese)</span>
-            <div id="dashCashTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">€ 0,00</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">Spese personali + versamenti a papà in contanti</p>
-          </div>
-          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
-            <i class="fa-solid fa-money-bill-wave"></i>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Pagato con Carta (Mese)</span>
-            <div id="dashCardTotal" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">€ 0,00</div>
-            <p class="text-[11px] text-slate-500 mt-0.5">Spese personali + versamenti a papà con carta</p>
-          </div>
-          <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
-            <i class="fa-regular fa-credit-card"></i>
-          </div>
-        </div>
       </div>
 
       <!-- BANNER CONTO PAPÀ + ALERT PAGAMENTI IN SOSPESO (VISIBILE SOLO SE > 0) -->
@@ -336,7 +317,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
             <h3 class="text-base sm:text-lg font-bold text-slate-900">Distribuzione Uscite Personali</h3>
-            <p class="text-xs text-slate-500">Esclude i movimenti del Conto Papà e i soldi in custodia</p>
+            <p class="text-xs text-slate-500">Esclude i movimenti del Conto Papà</p>
           </div>
           <select id="dashCategoryFilter" onchange="renderDashboard()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
             <option value="all">Vedi tutte le categorie</option>
@@ -361,55 +342,50 @@
     </section>
 
     <!-- =====================================================================
-         TAB 2: SIMULATORE CASHFLOW & STORICO STIPENDI
+         TAB 2: SIMULATORE CASHFLOW (SLIDER + GRAFICO SANKEY INTERATTIVO)
     ====================================================================== -->
     <section id="tab-simulator" class="tab-panel space-y-6">
-
       <div class="bg-white rounded-3xl p-5 sm:p-8 border border-slate-200/80 shadow-2xs">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
           <div>
-            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Flusso Mensile e Quota Locale</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Sposta gli slider per simulare la ripartizione mensile e calcolare il tetto settimanale</p>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Simulatore Cashflow Mensile</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Regola i cursori e applica il piano al budget settimanale</p>
           </div>
-          <button type="button" onclick="saveSimulatorPlan()" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-2xs transition cursor-pointer shrink-0">
+          <button type="button" onclick="saveSimulatorPlan()" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-xs transition cursor-pointer shrink-0">
             <i class="fa-solid fa-check"></i>
-            <span>Applica al Budget</span>
+            <span>Applica questo piano al Budget</span>
           </button>
         </div>
 
-        <!-- 3 KPI SIMULATORE -->
         <div class="grid grid-cols-3 divide-x divide-slate-200 py-6 text-center">
           <div class="px-2">
-            <div id="simTotalExpenses" class="text-xl sm:text-3xl font-extrabold text-slate-900">€ 1.100</div>
+            <div id="simTotalExpenses" class="text-xl sm:text-3xl font-extrabold text-slate-900">€ 0</div>
             <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1">Uscite pianificate</div>
           </div>
           <div class="px-2">
-            <div id="simSavingsAmount" class="text-xl sm:text-3xl font-extrabold text-emerald-600">€ 200</div>
+            <div id="simSavingsAmount" class="text-xl sm:text-3xl font-extrabold text-emerald-600">€ 0</div>
             <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1">Margine / Risparmio</div>
           </div>
           <div class="px-2">
-            <div id="simSavingsRate" class="text-xl sm:text-3xl font-extrabold text-emerald-600">15%</div>
+            <div id="simSavingsRate" class="text-xl sm:text-3xl font-extrabold text-emerald-600">0%</div>
             <div class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1">Tasso risparmio</div>
           </div>
         </div>
 
-        <!-- GRAFICO SANKEY SVG -->
         <div class="w-full overflow-x-auto py-2">
           <div class="min-w-[600px] max-w-4xl mx-auto">
             <svg id="sankeySvg" viewBox="0 0 820 310" class="w-full h-auto select-none"></svg>
           </div>
         </div>
 
-        <!-- SLIDER -->
         <div class="mt-6 pt-6 border-t border-slate-100 space-y-6">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base sm:text-lg font-bold text-slate-900">Regola il tuo cashflow mensile</h3>
             <span class="text-xs font-semibold bg-blue-50 text-blue-700 px-3 py-1 rounded-full" id="simWeeklyPreview">
-              Tetto settimanale: € 75 / sett.
+              Limite settimanale Ristoranti/Uscite: € 0 / sett.
             </span>
           </div>
 
-          <!-- Entrate -->
           <div class="bg-slate-50/80 rounded-2xl p-4 sm:p-5 border border-slate-200/60">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
@@ -417,17 +393,16 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
               <div>
-                <div class="text-sm font-semibold text-slate-800 mb-2">Stipendio / Entrata Base</div>
-                <input type="range" id="sliderIncome" min="100" max="4000" step="25" value="1300" oninput="updateSimulatorFromSlider('income', this.value)" class="custom-slider">
+                <div class="text-sm font-semibold text-slate-800 mb-2">Stipendio / Entrate Nette</div>
+                <input type="range" id="sliderIncome" min="0" max="4000" step="50" value="1300" oninput="updateSimulatorFromSlider('income', this.value)" class="custom-slider">
               </div>
               <div class="flex items-center justify-end gap-2">
                 <span class="text-sm font-bold text-slate-400">€</span>
-                <input type="number" id="inputIncome" min="0" max="20000" step="10" value="1300" oninput="updateSimulatorFromInput('income', this.value)" class="w-28 bg-white border border-slate-200 rounded-xl px-3 py-2 text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="number" id="inputIncome" min="0" max="20000" step="10" value="1300" oninput="updateSimulatorFromInput('income', this.value)" class="w-28 bg-white border border-slate-200 rounded-xl px-3 py-2 text-right font-bold text-slate-900">
               </div>
             </div>
           </div>
 
-          <!-- Uscite -->
           <div class="bg-slate-50/80 rounded-2xl p-4 sm:p-5 border border-slate-200/60 space-y-5">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
@@ -436,56 +411,70 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div class="space-y-2">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <label class="text-sm font-semibold text-slate-800 flex items-center gap-2">
                     <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-                    Quota Papà (Pizzeria / Locale)
+                    Quota Papà
                   </label>
                   <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2.5 py-1">
                     <span class="text-xs font-bold text-slate-400">€</span>
-                    <input type="number" id="inputPizzeria" value="500" min="0" max="3000" step="10" oninput="updateSimulatorFromInput('pizzeria', this.value)" class="w-16 text-right text-sm font-bold text-slate-900 focus:outline-none">
+                    <input type="number" id="inputPizzeria" value="500" min="0" max="5000" step="10" oninput="updateSimulatorFromInput('pizzeria', this.value)" class="w-20 text-right text-sm font-bold text-slate-900 focus:outline-none">
                   </div>
                 </div>
                 <input type="range" id="sliderPizzeria" min="0" max="1500" step="25" value="500" oninput="updateSimulatorFromSlider('pizzeria', this.value)" class="custom-slider">
               </div>
 
               <div class="space-y-2">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <label class="text-sm font-semibold text-slate-800 flex items-center gap-2">
                     <span class="w-3 h-3 rounded-full bg-amber-400"></span>
-                    Fisse & Auto
+                    Auto (Benzina ecc..)
                   </label>
                   <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2.5 py-1">
                     <span class="text-xs font-bold text-slate-400">€</span>
-                    <input type="number" id="inputFixed" value="200" min="0" max="3000" step="10" oninput="updateSimulatorFromInput('fixed', this.value)" class="w-16 text-right text-sm font-bold text-slate-900 focus:outline-none">
+                    <input type="number" id="inputFixed" value="200" min="0" max="5000" step="10" oninput="updateSimulatorFromInput('fixed', this.value)" class="w-20 text-right text-sm font-bold text-slate-900 focus:outline-none">
                   </div>
                 </div>
                 <input type="range" id="sliderFixed" min="0" max="1500" step="25" value="200" oninput="updateSimulatorFromSlider('fixed', this.value)" class="custom-slider">
               </div>
 
               <div class="space-y-2">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <label class="text-sm font-semibold text-slate-800 flex items-center gap-2">
                     <span class="w-3 h-3 rounded-full bg-indigo-500"></span>
-                    Variabili (4 settimane)
+                    Ristoranti/Uscite
                   </label>
                   <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2.5 py-1">
                     <span class="text-xs font-bold text-slate-400">€</span>
-                    <input type="number" id="inputVariable" value="300" min="0" max="3000" step="10" oninput="updateSimulatorFromInput('variable', this.value)" class="w-16 text-right text-sm font-bold text-slate-900 focus:outline-none">
+                    <input type="number" id="inputVariable" value="300" min="0" max="5000" step="10" oninput="updateSimulatorFromInput('variable', this.value)" class="w-20 text-right text-sm font-bold text-slate-900 focus:outline-none">
                   </div>
                 </div>
                 <input type="range" id="sliderVariable" min="0" max="1500" step="20" value="300" oninput="updateSimulatorFromSlider('variable', this.value)" class="custom-slider">
               </div>
 
               <div class="space-y-2">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <label class="text-sm font-semibold text-slate-800 flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full bg-rose-500"></span>
-                    Fondo Multe & Imprevisti
+                    <span class="w-3 h-3 rounded-full bg-purple-500"></span>
+                    Altro
                   </label>
                   <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2.5 py-1">
                     <span class="text-xs font-bold text-slate-400">€</span>
-                    <input type="number" id="inputFines" value="100" min="0" max="2000" step="10" oninput="updateSimulatorFromInput('fines', this.value)" class="w-16 text-right text-sm font-bold text-slate-900 focus:outline-none">
+                    <input type="number" id="inputOther" value="0" min="0" max="5000" step="10" oninput="updateSimulatorFromInput('other', this.value)" class="w-20 text-right text-sm font-bold text-slate-900 focus:outline-none">
+                  </div>
+                </div>
+                <input type="range" id="sliderOther" min="0" max="1500" step="20" value="0" oninput="updateSimulatorFromSlider('other', this.value)" class="custom-slider">
+              </div>
+
+              <div class="space-y-2 md:col-span-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                    Imprevisti
+                  </label>
+                  <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2.5 py-1">
+                    <span class="text-xs font-bold text-slate-400">€</span>
+                    <input type="number" id="inputFines" value="100" min="0" max="5000" step="10" oninput="updateSimulatorFromInput('fines', this.value)" class="w-20 text-right text-sm font-bold text-slate-900 focus:outline-none">
                   </div>
                 </div>
                 <input type="range" id="sliderFines" min="0" max="1000" step="10" value="100" oninput="updateSimulatorFromSlider('fines', this.value)" class="custom-slider">
@@ -494,29 +483,56 @@
           </div>
         </div>
       </div>
+    </section>
 
-      <!-- STORICO STIPENDI MENSILI (COMPETENZA + INCASSO IL 15 DEL MESE DOPO) -->
+    <!-- =====================================================================
+         TAB 3: STIPENDI MENSILI & GRAFICO COMPARATIVO
+    ====================================================================== -->
+    <section id="tab-salaries" class="tab-panel space-y-6">
+
       <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
-            <h3 class="text-base sm:text-lg font-bold text-slate-900">Storico Stipendi Mensili</h3>
-            <p class="text-xs text-slate-500">Ogni stipendio di competenza entra il <strong>15 del mese successivo</strong></p>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Storico Stipendi</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Ogni stipendio entra il 15 del mese successivo alla competenza</p>
           </div>
-          <div class="flex items-center gap-3 text-xs bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/70">
-            <span>Media: <strong id="salaryAvgLabel" class="text-slate-900">€ 0,00</strong></span>
-            <span>•</span>
-            <span>Totale: <strong id="salaryTotalLabel" class="text-emerald-700">€ 0,00</strong></span>
+          <div class="flex items-center gap-3 text-xs">
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2">
+              <span class="text-slate-500 block">Media Mensile</span>
+              <strong id="salaryAvgLabel" class="text-sm font-extrabold text-slate-900">€ 0,00</strong>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200/80 rounded-xl px-3.5 py-2">
+              <span class="text-emerald-700 block">Totale Storico</span>
+              <strong id="salaryTotalLabel" class="text-sm font-extrabold text-emerald-800">€ 0,00</strong>
+            </div>
           </div>
         </div>
 
-        <form onsubmit="addOrUpdateSalary(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/60">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Mese Competenza</label>
-            <input type="month" id="salaryMonthInput" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800">
+        <form onsubmit="addOrUpdateSalary(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/60">
+          <div class="min-w-0">
+            <label for="salaryMonthOnlySelect" class="block text-xs font-semibold text-slate-700 mb-1">Mese Competenza</label>
+            <select id="salaryMonthOnlySelect" required class="w-full min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 cursor-pointer">
+              <option value="01">Gennaio</option>
+              <option value="02">Febbraio</option>
+              <option value="03">Marzo</option>
+              <option value="04">Aprile</option>
+              <option value="05">Maggio</option>
+              <option value="06">Giugno</option>
+              <option value="07">Luglio</option>
+              <option value="08">Agosto</option>
+              <option value="09">Settembre</option>
+              <option value="10">Ottobre</option>
+              <option value="11">Novembre</option>
+              <option value="12">Dicembre</option>
+            </select>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Importo Netto (€)</label>
-            <input type="number" id="salaryAmountInput" step="0.01" min="0" required placeholder="Es. 1250.00" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-900">
+          <div class="min-w-0">
+            <label for="salaryYearInput" class="block text-xs font-semibold text-slate-700 mb-1">Anno</label>
+            <input type="number" id="salaryYearInput" min="1900" max="9999" step="1" value="2026" required class="w-full min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900">
+          </div>
+          <div class="min-w-0">
+            <label for="salaryAmountInput" class="block text-xs font-semibold text-slate-700 mb-1">Importo Netto (€)</label>
+            <input type="number" id="salaryAmountInput" step="0.01" min="0" required placeholder="Es. 1250.00" class="w-full min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900">
           </div>
           <div class="flex items-end">
             <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer">
@@ -528,10 +544,27 @@
         <div id="salaryHistoryList" class="divide-y divide-slate-100"></div>
       </div>
 
+      <!-- GRAFICO COMPARATIVO MENSILE STIPENDI -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Grafico Stipendi Mensili</h3>
+            <p class="text-xs text-slate-500">Confronta subito i mesi in cui hai guadagnato di più e di meno</p>
+          </div>
+          <div id="salaryHighLowBadges" class="flex flex-wrap gap-2 text-xs font-semibold"></div>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+          <div class="min-w-[540px]">
+            <svg id="salaryBarChartSvg" viewBox="0 0 760 260" class="w-full h-auto select-none"></svg>
+          </div>
+        </div>
+      </div>
+
     </section>
 
     <!-- =====================================================================
-         TAB 3: MOVIMENTI, CUSTODIA, MULTE & CATEGORIE
+         TAB 4: MOVIMENTI UNIFICATI (ENTRATE, USCITE, STIPENDI 15, PAPÀ) & MULTE
     ====================================================================== -->
     <section id="tab-transactions" class="tab-panel space-y-6">
 
@@ -539,11 +572,15 @@
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="openTxModal('expense')" class="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
             <i class="fa-solid fa-minus"></i>
-            <span>+ Spesa / Multa</span>
+            <span>Spesa</span>
           </button>
-          <button type="button" onclick="openTxModal('income')" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
+          <button type="button" onclick="openTxModal('income')" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
             <i class="fa-solid fa-plus"></i>
-            <span>+ Entrata / Custodia</span>
+            <span>Entrata</span>
+          </button>
+          <button type="button" onclick="openPapaModal()" class="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition cursor-pointer">
+            <i class="fa-solid fa-pizza-slice text-emerald-400"></i>
+            <span>Mov. Papà</span>
           </button>
         </div>
 
@@ -570,17 +607,21 @@
         <div id="pendingListContainer" class="space-y-2.5"></div>
       </div>
 
-      <!-- Lista Movimenti -->
+      <!-- Lista Unificata di Tutti i Movimenti -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs space-y-4">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <h3 class="text-base sm:text-lg font-bold text-slate-900">Storico Movimenti</h3>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Tutti i Movimenti</h3>
+            <p class="text-xs text-slate-500">Include entrate, uscite, stipendi incassati il 15 e movimenti Conto Papà</p>
+          </div>
 
           <div class="flex flex-wrap items-center gap-2">
             <select id="txFilterType" onchange="renderTransactions()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
-              <option value="all">Tutti i tipi</option>
-              <option value="expense">Solo Spese Reali</option>
-              <option value="income">Solo Entrate Mie</option>
-              <option value="custody">Solo Soldi in Custodia</option>
+              <option value="all">Tutti i movimenti</option>
+              <option value="expense">Solo Spese</option>
+              <option value="income">Solo Entrate</option>
+              <option value="salary_payout">Solo Stipendi (del 15)</option>
+              <option value="papa">Solo Conto Papà</option>
               <option value="pending">Solo Da Pagare / Multe</option>
             </select>
 
@@ -607,7 +648,7 @@
     </section>
 
     <!-- =====================================================================
-         TAB 4: CONTO PAPÀ (CONTO UNICO + ANTICIPI SEPARATI DA ALTRO)
+         TAB 5: CONTO PAPÀ (CONTO UNICO + ANTICIPI SEPARATI DA ALTRO)
     ====================================================================== -->
     <section id="tab-papa" class="tab-panel space-y-6">
 
@@ -638,11 +679,11 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-7 pt-6 border-t border-white/10">
           <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
             <div class="flex items-center justify-between text-xs text-slate-400">
-              <span>Pizzeria / Locale</span>
+              <span>Pizzeria</span>
               <i class="fa-solid fa-pizza-slice text-emerald-400"></i>
             </div>
             <div id="papaSubPizzeria" class="text-lg sm:text-xl font-bold text-white mt-1">+ € 5.750,00</div>
-            <div class="text-[11px] text-slate-400 mt-1" id="papaPizzeriaCount">11 versamenti • Fino Apr 2027</div>
+            <div class="text-[11px] text-slate-400 mt-1" id="papaPizzeriaCount">11 versamenti</div>
           </div>
 
           <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
@@ -709,28 +750,32 @@
   </main>
 
   <!-- BOTTOM NAVIGATION BAR MOBILE -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg no-print" aria-label="Menu mobile">
-    <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-blue-600 font-bold cursor-pointer">
-      <i class="fa-solid fa-chart-pie text-lg"></i>
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg no-print" aria-label="Menu mobile">
+    <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-blue-600 font-bold cursor-pointer">
+      <i class="fa-solid fa-chart-pie text-base"></i>
       <span class="text-[10px] mt-1">Dashboard</span>
     </button>
-    <button type="button" onclick="switchTab('simulator')" data-tab="simulator" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 font-medium cursor-pointer">
-      <i class="fa-solid fa-sliders text-lg"></i>
+    <button type="button" onclick="switchTab('simulator')" data-tab="simulator" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 font-medium cursor-pointer">
+      <i class="fa-solid fa-sliders text-base"></i>
       <span class="text-[10px] mt-1">Simulatore</span>
     </button>
-    <button type="button" onclick="switchTab('transactions')" data-tab="transactions" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 font-medium cursor-pointer">
-      <i class="fa-solid fa-list-check text-lg"></i>
+    <button type="button" onclick="switchTab('salaries')" data-tab="salaries" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 font-medium cursor-pointer">
+      <i class="fa-solid fa-money-check-dollar text-base"></i>
+      <span class="text-[10px] mt-1">Stipendi</span>
+    </button>
+    <button type="button" onclick="switchTab('transactions')" data-tab="transactions" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 font-medium cursor-pointer">
+      <i class="fa-solid fa-list-check text-base"></i>
       <span class="text-[10px] mt-1">Movimenti</span>
     </button>
-    <button type="button" onclick="switchTab('papa')" data-tab="papa" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 font-medium cursor-pointer">
-      <i class="fa-solid fa-pizza-slice text-lg"></i>
-      <span class="text-[10px] mt-1">Conto Papà</span>
+    <button type="button" onclick="switchTab('papa')" data-tab="papa" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 font-medium cursor-pointer">
+      <i class="fa-solid fa-pizza-slice text-base"></i>
+      <span class="text-[10px] mt-1">Papà</span>
     </button>
   </nav>
 
-  <!-- MODALE 1: SPESA / ENTRATA / CUSTODIA (AGGIUNTA E MODIFICA) -->
+  <!-- MODALE 1: SPESA / ENTRATA (AGGIUNTA E MODIFICA, SENZA "MIA", CON DATA ANTI-SFORO E ICONE CATEGORIA) -->
   <div id="txModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto overflow-x-hidden">
       <div class="flex items-center justify-between">
         <h3 id="txModalTitle" class="text-lg font-bold text-slate-900">Registra Movimento</h3>
         <button type="button" onclick="closeModal('txModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200 cursor-pointer">
@@ -738,34 +783,33 @@
         </button>
       </div>
 
-      <form id="txForm" onsubmit="submitTransaction(event)" class="space-y-4">
+      <form id="txForm" onsubmit="submitTransaction(event)" class="space-y-4 min-w-0">
         <input type="hidden" id="txEditId" value="">
 
-        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
-          <button type="button" onclick="setTxFormType('expense')" id="btnTypeExpense" class="py-2 rounded-lg text-xs font-bold bg-rose-600 text-white transition cursor-pointer">Spesa Mia</button>
-          <button type="button" onclick="setTxFormType('income')" id="btnTypeIncome" class="py-2 rounded-lg text-xs font-semibold text-slate-600 transition cursor-pointer">Entrata Mia</button>
-          <button type="button" onclick="setTxFormType('custody')" id="btnTypeCustody" class="py-2 rounded-lg text-xs font-semibold text-slate-600 transition cursor-pointer">In Custodia</button>
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button type="button" onclick="setTxFormType('expense')" id="btnTypeExpense" class="py-2 rounded-lg text-xs font-bold bg-rose-600 text-white transition cursor-pointer">Spesa</button>
+          <button type="button" onclick="setTxFormType('income')" id="btnTypeIncome" class="py-2 rounded-lg text-xs font-semibold text-slate-600 transition cursor-pointer">Entrata</button>
         </div>
         <input type="hidden" id="txTypeInput" value="expense">
 
         <p id="txTypeHint" class="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200/60">
-          Scala dal tuo budget personale e dal tetto settimanale.
+          Scala dal tuo saldo personale e dal limite settimanale Ristoranti/Uscite.
         </p>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+          <div class="min-w-0">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Importo (€)</label>
-            <input type="number" id="txAmountInput" step="0.01" min="0.01" required placeholder="0,00" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="number" id="txAmountInput" step="0.01" min="0.01" required placeholder="0,00" class="w-full min-w-0 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
-            <input type="date" id="txDateInput" required class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="date" id="txDateInput" required class="w-full min-w-0 max-w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
           </div>
         </div>
 
-        <!-- Metodo di Pagamento: Contanti o Carta -->
+        <!-- Metodo di Pagamento / Entrata: Contanti o Carta -->
         <div id="txPaymentMethodWrapper">
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Metodo di pagamento</label>
+          <label id="txPaymentLabel" class="block text-xs font-semibold text-slate-700 mb-1.5">Metodo di pagamento</label>
           <div class="grid grid-cols-2 gap-2">
             <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/60">
               <input type="radio" name="txPaymentMethod" value="cash" checked class="text-emerald-600">
@@ -782,30 +826,29 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Descrizione / Causale</label>
-          <input type="text" id="txDescInput" required placeholder="Es. Benzina, Multa, Soldi dati per pagare..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="text" id="txDescInput" required placeholder="Es. Cena, Benzina, Multa, Extra..." class="w-full min-w-0 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
-        <div id="txCategoryWrapper">
+        <!-- Categoria con icona visibile accanto -->
+        <div id="txCategoryWrapper" class="min-w-0">
           <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
-          <select id="txCategorySelect" class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"></select>
-        </div>
-
-        <div id="txPendingWrapper" class="bg-rose-50/60 border border-rose-200/80 rounded-xl p-3 space-y-2.5">
-          <label class="flex items-center gap-2.5 cursor-pointer">
-            <input type="checkbox" id="txIsPendingCheck" onchange="toggleDueDateInput()" class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500">
-            <span class="text-xs font-bold text-rose-900">Segna come "Da Pagare / Scadenza" (es. Multa)</span>
-          </label>
-          <div id="txDueDateBox" class="hidden pt-1">
-            <label class="block text-[11px] font-semibold text-rose-800 mb-1">Data entro cui pagare</label>
-            <input type="date" id="txDueDateInput" class="w-full bg-white border border-rose-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-800">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="txSelectedCatIconBox" class="w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 text-sm bg-indigo-500">
+              <i id="txSelectedCatIcon" class="fa-solid fa-utensils"></i>
+            </span>
+            <select id="txCategorySelect" onchange="updateSelectedCategoryIconPreview()" class="flex-1 min-w-0 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"></select>
           </div>
         </div>
 
-        <div id="txUseCustodyWrapper" class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3">
+        <div id="txPendingWrapper" class="bg-rose-50/60 border border-rose-200/80 rounded-xl p-3 space-y-2.5 min-w-0">
           <label class="flex items-center gap-2.5 cursor-pointer">
-            <input type="checkbox" id="txFromCustodyCheck" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
-            <span class="text-xs font-semibold text-amber-900">Pagato usando i <strong>Soldi in Custodia</strong></span>
+            <input type="checkbox" id="txIsPendingCheck" onchange="toggleDueDateInput()" class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 shrink-0">
+            <span class="text-xs font-bold text-rose-900">Segna come "Da Pagare / Scadenza" (es. Multa)</span>
           </label>
+          <div id="txDueDateBox" class="hidden pt-1 min-w-0">
+            <label class="block text-[11px] font-semibold text-rose-800 mb-1">Data entro cui pagare</label>
+            <input type="date" id="txDueDateInput" class="w-full min-w-0 max-w-full bg-white border border-rose-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800">
+          </div>
         </div>
 
         <button type="submit" id="txSubmitBtn" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl shadow-2xs transition cursor-pointer">
@@ -817,7 +860,7 @@
 
   <!-- MODALE 2A: POPUP RAPIDO "VERSA SOLDI" (DATA, QUANTO, MOTIVO, CONTANTI/CARTA) -->
   <div id="versaSoldiModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 overflow-x-hidden">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-lg font-bold text-slate-900">Versa Soldi a Papà</h3>
@@ -828,25 +871,25 @@
         </button>
       </div>
 
-      <form onsubmit="submitVersaSoldi(event)" class="space-y-4">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+      <form onsubmit="submitVersaSoldi(event)" class="space-y-4 min-w-0">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+          <div class="min-w-0">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
-            <input type="date" id="versaDateInput" required class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800">
+            <input type="date" id="versaDateInput" required class="w-full min-w-0 max-w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800">
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Quanto (€)</label>
-            <input type="number" id="versaAmountInput" step="0.01" min="0.01" value="500" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold text-slate-900">
+            <input type="number" id="versaAmountInput" step="0.01" min="0.01" value="500" required class="w-full min-w-0 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold text-slate-900">
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Motivo</label>
-          <input type="text" id="versaReasonInput" required placeholder="Es. Registratore di cassa, Operaio, Pizzeria..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900">
+          <input type="text" id="versaReasonInput" required placeholder="Es. Registratore di cassa, Operaio, Pizzeria..." class="w-full min-w-0 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900">
           <div class="flex flex-wrap gap-1.5 mt-2">
             <button type="button" onclick="fillVersaReason('Registratore di cassa')" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg cursor-pointer">Registratore cassa</button>
             <button type="button" onclick="fillVersaReason('Operaio')" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg cursor-pointer">Operaio</button>
-            <button type="button" onclick="fillVersaReason('Quota pizzeria / locale')" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg cursor-pointer">Quota pizzeria</button>
+            <button type="button" onclick="fillVersaReason('Pizzeria')" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg cursor-pointer">Pizzeria</button>
           </div>
         </div>
 
@@ -875,7 +918,7 @@
 
   <!-- MODALE 2B: ANTICIPO / ALTRO / RIMBORSO CONTO PAPÀ (AGGIUNTA E MODIFICA) -->
   <div id="papaModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto overflow-x-hidden">
       <div class="flex items-center justify-between">
         <h3 id="papaModalTitle" class="text-lg font-bold text-slate-900">Movimento Conto Papà</h3>
         <button type="button" onclick="closeModal('papaModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200 cursor-pointer">
@@ -883,7 +926,7 @@
         </button>
       </div>
 
-      <form onsubmit="submitPapaEntry(event)" class="space-y-4">
+      <form onsubmit="submitPapaEntry(event)" class="space-y-4 min-w-0">
         <input type="hidden" id="papaEditId" value="">
 
         <div>
@@ -892,14 +935,14 @@
             <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-emerald-50/50">
               <input type="radio" name="papaType" value="pizzeria" checked onchange="onPapaTypeChange(this.value)" class="text-emerald-600">
               <div>
-                <div class="text-xs font-bold text-slate-900">+ Pizzeria / Locale</div>
-                <div class="text-[11px] text-slate-500">Quota o spese legate alla pizzeria</div>
+                <div class="text-xs font-bold text-slate-900">+ Pizzeria</div>
+                <div class="text-[11px] text-slate-500">Quota o spese per la pizzeria</div>
               </div>
             </label>
             <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-amber-50/50">
               <input type="radio" name="papaType" value="advance" onchange="onPapaTypeChange(this.value)" class="text-amber-600">
               <div>
-                <div class="text-xs font-bold text-slate-900">+ Anticipo (Spesa / Pagamenti da rientrare)</div>
+                <div class="text-xs font-bold text-slate-900">+ Anticipo (Spese anticipate da rientrare)</div>
                 <div class="text-[11px] text-slate-500">Soldi messi da te che aspetti di recuperare</div>
               </div>
             </label>
@@ -907,7 +950,7 @@
               <input type="radio" name="papaType" value="other" onchange="onPapaTypeChange(this.value)" class="text-purple-600">
               <div>
                 <div class="text-xs font-bold text-slate-900">+ Altro</div>
-                <div class="text-[11px] text-slate-500">Somme versate non legate a un anticipo diretto</div>
+                <div class="text-[11px] text-slate-500">Somme versate non legate ad anticipi</div>
               </div>
             </label>
             <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-blue-50/50">
@@ -920,14 +963,14 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+          <div class="min-w-0">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Importo (€)</label>
-            <input type="number" id="papaAmountInput" step="0.01" min="0.01" value="154" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold text-slate-900">
+            <input type="number" id="papaAmountInput" step="0.01" min="0.01" value="500" required class="w-full min-w-0 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold text-slate-900">
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
-            <input type="date" id="papaDateInput" required class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800">
+            <input type="date" id="papaDateInput" required class="w-full min-w-0 max-w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800">
           </div>
         </div>
 
@@ -949,7 +992,7 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Descrizione / Motivo</label>
-          <input type="text" id="papaDescInput" value="Spesa anticipata per papà" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900">
+          <input type="text" id="papaDescInput" value="Quota pizzeria" required class="w-full min-w-0 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900">
         </div>
 
         <button type="submit" id="papaSubmitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-2xs transition cursor-pointer">
@@ -1117,14 +1160,14 @@
 
     // Categorie personalizzate con icone dedicate (incluse Vestiti, Regali, Elettronica, Elemosina)
     const DEFAULT_CATEGORIES = [
-      { id: 'cat_food', name: 'Cibo & Uscite', color: '#6366f1', icon: 'fa-utensils' },
-      { id: 'cat_auto', name: 'Auto & Benzina', color: '#f59e0b', icon: 'fa-gas-pump' },
+      { id: 'cat_food', name: 'Ristoranti/Uscite', color: '#6366f1', icon: 'fa-utensils' },
+      { id: 'cat_auto', name: 'Auto (Benzina ecc..)', color: '#f59e0b', icon: 'fa-gas-pump' },
       { id: 'cat_clothes', name: 'Vestiti', color: '#ec4899', icon: 'fa-shirt' },
       { id: 'cat_gifts', name: 'Regali', color: '#14b8a6', icon: 'fa-gift' },
       { id: 'cat_electronics', name: 'Elettronica', color: '#0284c7', icon: 'fa-laptop' },
       { id: 'cat_charity', name: 'Elemosina', color: '#16a34a', icon: 'fa-hands-holding-circle' },
-      { id: 'cat_fines', name: 'Multe & Sanzioni', color: '#f43f5e', icon: 'fa-triangle-exclamation' },
-      { id: 'cat_subs', name: 'Abbonamenti & Bollette', color: '#8b5cf6', icon: 'fa-file-invoice' }
+      { id: 'cat_other', name: 'Altro', color: '#8b5cf6', icon: 'fa-layer-group' },
+      { id: 'cat_fines', name: 'Imprevisti', color: '#f43f5e', icon: 'fa-triangle-exclamation' }
     ];
 
     function getInitialStateWithRealData() {
@@ -1135,6 +1178,7 @@
           pizzeria: 500,
           fixed: 200,
           variable: 300,
+          other: 0,
           fines: 100
         },
         categories: [...DEFAULT_CATEGORIES],
@@ -1155,17 +1199,17 @@
         ],
         transactions: [],
         papaEntries: [
-          { id: 'papa_2026_01', type: 'pizzeria', amount: 1000, date: '2026-01-10', paymentMethod: 'cash', description: 'Versamento gennaio per pizzeria / locale' },
-          { id: 'papa_2026_02', type: 'pizzeria', amount: 500, date: '2026-02-10', paymentMethod: 'cash', description: 'Versamento febbraio per pizzeria / locale' },
-          { id: 'papa_2026_03', type: 'pizzeria', amount: 500, date: '2026-03-10', paymentMethod: 'cash', description: 'Versamento marzo per pizzeria / locale' },
-          { id: 'papa_2026_04', type: 'pizzeria', amount: 500, date: '2026-04-10', paymentMethod: 'cash', description: 'Versamento aprile per pizzeria / locale' },
-          { id: 'papa_2026_05', type: 'pizzeria', amount: 500, date: '2026-05-10', paymentMethod: 'cash', description: 'Versamento maggio per pizzeria / locale' },
-          { id: 'papa_2026_06', type: 'pizzeria', amount: 500, date: '2026-06-10', paymentMethod: 'cash', description: 'Versamento giugno per pizzeria / locale' },
-          { id: 'papa_2026_07', type: 'pizzeria', amount: 500, date: '2026-07-10', paymentMethod: 'cash', description: 'Versamento luglio per pizzeria / locale' },
-          { id: 'papa_2026_08', type: 'pizzeria', amount: 500, date: '2026-08-10', paymentMethod: 'cash', description: 'Versamento agosto per pizzeria / locale' },
-          { id: 'papa_2026_09', type: 'pizzeria', amount: 250, date: '2026-09-10', paymentMethod: 'cash', description: 'Versamento settembre per pizzeria / locale' },
-          { id: 'papa_2026_10', type: 'pizzeria', amount: 500, date: '2026-10-10', paymentMethod: 'cash', description: 'Versamento ottobre per pizzeria / locale' },
-          { id: 'papa_2026_11', type: 'pizzeria', amount: 500, date: '2026-11-10', paymentMethod: 'cash', description: 'Versamento novembre per pizzeria / locale' }
+          { id: 'papa_2026_01', type: 'pizzeria', amount: 1000, date: '2026-01-10', paymentMethod: 'cash', description: 'Versamento gennaio pizzeria' },
+          { id: 'papa_2026_02', type: 'pizzeria', amount: 500, date: '2026-02-10', paymentMethod: 'cash', description: 'Versamento febbraio pizzeria' },
+          { id: 'papa_2026_03', type: 'pizzeria', amount: 500, date: '2026-03-10', paymentMethod: 'cash', description: 'Versamento marzo pizzeria' },
+          { id: 'papa_2026_04', type: 'pizzeria', amount: 500, date: '2026-04-10', paymentMethod: 'cash', description: 'Versamento aprile pizzeria' },
+          { id: 'papa_2026_05', type: 'pizzeria', amount: 500, date: '2026-05-10', paymentMethod: 'cash', description: 'Versamento maggio pizzeria' },
+          { id: 'papa_2026_06', type: 'pizzeria', amount: 500, date: '2026-06-10', paymentMethod: 'cash', description: 'Versamento giugno pizzeria' },
+          { id: 'papa_2026_07', type: 'pizzeria', amount: 500, date: '2026-07-10', paymentMethod: 'cash', description: 'Versamento luglio pizzeria' },
+          { id: 'papa_2026_08', type: 'pizzeria', amount: 500, date: '2026-08-10', paymentMethod: 'cash', description: 'Versamento agosto pizzeria' },
+          { id: 'papa_2026_09', type: 'pizzeria', amount: 250, date: '2026-09-10', paymentMethod: 'cash', description: 'Versamento settembre pizzeria' },
+          { id: 'papa_2026_10', type: 'pizzeria', amount: 500, date: '2026-10-10', paymentMethod: 'cash', description: 'Versamento ottobre pizzeria' },
+          { id: 'papa_2026_11', type: 'pizzeria', amount: 500, date: '2026-11-10', paymentMethod: 'cash', description: 'Versamento novembre pizzeria' }
         ],
         papaFilter: 'all'
       };
@@ -1193,9 +1237,14 @@
           });
         }
         if (!Array.isArray(parsed.salaries)) parsed.salaries = [];
-        if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
+        if (!Array.isArray(parsed.transactions)) {
+          parsed.transactions = [];
+        } else {
+          parsed.transactions = parsed.transactions.filter(t => t.type !== 'custody');
+        }
         if (!Array.isArray(parsed.papaEntries)) parsed.papaEntries = [];
-        if (!parsed.plan) parsed.plan = { income: 1300, pizzeria: 500, fixed: 200, variable: 300, fines: 100 };
+        if (!parsed.plan) parsed.plan = { income: 1300, pizzeria: 500, fixed: 200, variable: 300, other: 0, fines: 100 };
+        if (typeof parsed.plan.other !== 'number') parsed.plan.other = 0;
         if (!parsed.selectedMonth) parsed.selectedMonth = '2026-12';
         if (!parsed.papaFilter) parsed.papaFilter = 'all';
         return parsed;
@@ -1230,16 +1279,24 @@
       return `${capitalizeFirst(monthName)} ${y}`;
     }
 
-    function getPayoutDateLabelIT(yyyyMm) {
-      if (!yyyyMm) return '';
-      let [y, m] = yyyyMm.split('-').map(Number);
+    // Restituisce il mese di incasso (15 del mese successivo alla competenza) in formato YYYY-MM
+    function getPayoutMonthYYYYMM(competenceYYYYMM) {
+      if (!competenceYYYYMM) return '';
+      let [y, m] = competenceYYYYMM.split('-').map(Number);
       m += 1;
       if (m > 12) {
         m = 1;
         y += 1;
       }
-      const mm = String(m).padStart(2, '0');
-      return `15/${mm}/${y} (${getMonthNameIT(`${y}-${mm}`)})`;
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function getPayoutDateLabelIT(yyyyMm) {
+      if (!yyyyMm) return '';
+      const payoutYM = getPayoutMonthYYYYMM(yyyyMm);
+      const [, pm] = payoutYM.split('-');
+      const py = payoutYM.split('-')[0];
+      return `15/${pm}/${py} (${getMonthNameIT(payoutYM)})`;
     }
 
     function formatEuro(val, showPlus = false) {
@@ -1284,7 +1341,6 @@
       }, 2600);
     }
 
-    // Conferma su cestino
     function requestDeleteConfirmation(message, onConfirm) {
       const msgEl = document.getElementById('confirmDeleteMessage');
       const btnEl = document.getElementById('confirmDeleteActionBtn');
@@ -1302,7 +1358,6 @@
       openModal('confirmDeleteModal');
     }
 
-    // Foto profilo accanto al titolo MoBudget
     function triggerProfilePhotoUpload() {
       const input = document.getElementById('profilePhotoInput');
       if (input) input.click();
@@ -1347,26 +1402,23 @@
       }
     }
 
-    // Selettore mesi con prima lettera sempre maiuscola
-    function populateMonthSelects() {
-      const select = document.getElementById('dashboardMonthSelect');
-      if (!select) return;
-
-      const monthSet = new Set([
-        '2025-10', '2025-11', '2025-12',
-        '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06',
-        '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12',
-        '2027-01', '2027-02', '2027-03', '2027-04'
-      ]);
+    // Genera lista mesi estesa ben oltre aprile 2027 (fino al 2030+) con prima lettera sempre maiuscola
+    function getAllAvailableMonthsSorted() {
+      const monthSet = new Set();
       if (appState.selectedMonth) monthSet.add(appState.selectedMonth);
       appState.transactions.forEach(t => { if (t.date) monthSet.add(t.date.slice(0, 7)); });
-      appState.salaries.forEach(s => { if (s.month) monthSet.add(s.month); });
+      appState.salaries.forEach(s => {
+        if (s.month) {
+          monthSet.add(s.month);
+          monthSet.add(getPayoutMonthYYYYMM(s.month));
+        }
+      });
+      appState.papaEntries.forEach(p => { if (p.date) monthSet.add(p.date.slice(0, 7)); });
+      return Array.from(monthSet).sort();
+    }
 
-      const sortedMonths = Array.from(monthSet).sort();
-      select.innerHTML = sortedMonths.map(m => {
-        const selectedAttr = m === appState.selectedMonth ? 'selected' : '';
-        return `<option value="${m}" ${selectedAttr}>${getMonthNameIT(m)}</option>`;
-      }).join('');
+    function populateMonthSelects() {
+      syncMonthYearInputs();
     }
 
     function switchTab(tabName) {
@@ -1378,55 +1430,80 @@
 
       document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
         if (btn.dataset.tab === tabName) {
-          btn.className = 'nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-2xs cursor-pointer';
+          btn.className = 'nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-2xs cursor-pointer';
         } else {
-          btn.className = 'nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer';
+          btn.className = 'nav-btn-desktop px-3.5 py-2 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer';
         }
       });
 
       document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
         if (btn.dataset.tab === tabName) {
-          btn.className = 'nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-blue-600 font-bold cursor-pointer';
+          btn.className = 'nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-blue-600 font-bold cursor-pointer';
         } else {
-          btn.className = 'nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-slate-500 font-medium cursor-pointer';
+          btn.className = 'nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 font-medium cursor-pointer';
         }
       });
 
       if (tabName === 'simulator') {
         syncSimulatorInputsFromPlan();
         refreshSimulatorKPIsAndChart();
+      } else if (tabName === 'salaries') {
         renderSalariesSection();
+      } else if (tabName === 'transactions') {
+        renderTransactions();
+      } else if (tabName === 'papa') {
+        renderPapaSection();
+      } else if (tabName === 'dashboard') {
+        renderDashboard();
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function openModal(id) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.remove('hidden');
-      el.classList.add('flex');
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.add('hidden');
-      el.classList.remove('flex');
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
-    function changeSelectedMonth(newMonth) {
-      if (!newMonth) return;
-      appState.selectedMonth = newMonth;
+    function syncMonthYearInputs() {
+      const [y, m] = (appState.selectedMonth || '2026-12').split('-');
+      const mSel = document.getElementById('dashboardMonthOnlySelect');
+      const yInp = document.getElementById('dashboardYearInput');
+      if (mSel && m) mSel.value = m;
+      if (yInp && y) yInp.value = y;
+
+      const salM = document.getElementById('salaryMonthOnlySelect');
+      const salY = document.getElementById('salaryYearInput');
+      if (salM && !salM.value) salM.value = '11';
+      if (salY && !salY.value) salY.value = y || '2026';
+    }
+
+    function changeSelectedMonthParts() {
+      const mSel = document.getElementById('dashboardMonthOnlySelect');
+      const yInp = document.getElementById('dashboardYearInput');
+      if (!mSel || !yInp) return;
+      const yearNum = parseInt(yInp.value, 10);
+      if (!yearNum || yearNum < 1900 || yearNum > 9999) return;
+      const monthStr = mSel.value;
+      const yearStr = String(yearNum).padStart(4, '0');
+      appState.selectedMonth = `${yearStr}-${monthStr}`;
       saveState();
       renderAll();
     }
 
     function getCategoryById(catId) {
       return appState.categories.find(c => c.id === catId) || {
-        id: 'other',
+        id: 'cat_other',
         name: 'Altro',
-        color: '#64748b',
-        icon: 'fa-tag'
+        color: '#8b5cf6',
+        icon: 'fa-layer-group'
       };
     }
 
@@ -1439,7 +1516,14 @@
         .map(c => `<option value="${c.id}">${c.name}</option>`)
         .join('');
 
-      if (txSelect) txSelect.innerHTML = optionsHtml;
+      if (txSelect) {
+        const prev = txSelect.value;
+        txSelect.innerHTML = optionsHtml;
+        if (prev && Array.from(txSelect.options).some(o => o.value === prev)) {
+          txSelect.value = prev;
+        }
+        updateSelectedCategoryIconPreview();
+      }
       if (filterSelect) {
         const current = filterSelect.value;
         filterSelect.innerHTML = `<option value="all">Tutte le categorie</option>` + optionsHtml;
@@ -1456,7 +1540,16 @@
       }
     }
 
-    // Calcolo totali Conto Papà (Pizzeria, Anticipi, Altro, Rimborsi)
+    function updateSelectedCategoryIconPreview() {
+      const select = document.getElementById('txCategorySelect');
+      const box = document.getElementById('txSelectedCatIconBox');
+      const iconEl = document.getElementById('txSelectedCatIcon');
+      if (!select || !box || !iconEl) return;
+      const cat = getCategoryById(select.value);
+      box.style.backgroundColor = cat.color;
+      iconEl.className = `fa-solid ${cat.icon}`;
+    }
+
     function computePapaTotals() {
       let pizzeria = 0;
       let advance = 0;
@@ -1475,75 +1568,145 @@
       return { pizzeria, advance, other, reimbursed, netBalance };
     }
 
+    // Calcola il flusso netto di uno specifico mese (YYYY-MM) tenendo conto che:
+    // - Ogni stipendio entra il 15 del mese successivo alla competenza
+    // - Entrate manuali ("income") entrano nel mese della loro data
+    // - Uscite del mese = spese personali del mese + versamenti a papà del mese (esclusi i rimborsi ricevuti da papà che sono rientri)
+    function computeMonthNetFlow(yyyyMm) {
+      const salaryPayoutsThisMonth = appState.salaries
+        .filter(s => getPayoutMonthYYYYMM(s.month) === yyyyMm)
+        .reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+
+      const manualIncomeThisMonth = appState.transactions
+        .filter(t => t.type === 'income' && t.date && t.date.startsWith(yyyyMm))
+        .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+
+      const papaReimbThisMonth = appState.papaEntries
+        .filter(p => p.type === 'reimbursement' && p.date && p.date.startsWith(yyyyMm))
+        .reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+
+      const personalExpensesThisMonth = appState.transactions
+        .filter(t => t.type === 'expense' && t.date && t.date.startsWith(yyyyMm))
+        .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+
+      const papaOutThisMonth = appState.papaEntries
+        .filter(p => p.type !== 'reimbursement' && p.date && p.date.startsWith(yyyyMm))
+        .reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+
+      const totalIn = salaryPayoutsThisMonth + manualIncomeThisMonth + papaReimbThisMonth;
+      const totalOut = personalExpensesThisMonth + papaOutThisMonth;
+      const net = totalIn - totalOut;
+
+      // Calcolo Contanti vs Carta / CC per il mese selezionato
+      let cashAmount = 0;
+      let cardAmount = 0;
+
+      appState.transactions
+        .filter(t => t.type === 'income' && t.date && t.date.startsWith(yyyyMm))
+        .forEach(t => {
+          const amt = Number(t.amount) || 0;
+          if (t.paymentMethod === 'cash') cashAmount += amt;
+          else cardAmount += amt;
+        });
+
+      appState.salaries
+        .filter(s => getPayoutMonthYYYYMM(s.month) === yyyyMm)
+        .forEach(s => {
+          cardAmount += Number(s.amount) || 0;
+        });
+
+      appState.papaEntries
+        .filter(p => p.type === 'reimbursement' && p.date && p.date.startsWith(yyyyMm))
+        .forEach(p => {
+          const amt = Number(p.amount) || 0;
+          if (p.paymentMethod === 'card') cardAmount += amt;
+          else cashAmount += amt;
+        });
+
+      appState.transactions
+        .filter(t => t.type === 'expense' && t.date && t.date.startsWith(yyyyMm))
+        .forEach(t => {
+          const amt = Number(t.amount) || 0;
+          if (t.paymentMethod === 'card') cardAmount -= amt;
+          else cashAmount -= amt;
+        });
+
+      appState.papaEntries
+        .filter(p => p.type !== 'reimbursement' && p.date && p.date.startsWith(yyyyMm))
+        .forEach(p => {
+          const amt = Number(p.amount) || 0;
+          if (p.paymentMethod === 'card') cardAmount -= amt;
+          else cashAmount -= amt;
+        });
+
+      return {
+        salaryPayoutsThisMonth,
+        manualIncomeThisMonth,
+        papaReimbThisMonth,
+        personalExpensesThisMonth,
+        papaOutThisMonth,
+        totalIn,
+        totalOut,
+        net,
+        cashAmount,
+        cardAmount
+      };
+    }
+
+    // Calcola il Saldo Personale Reale cumulativo fino al mese selezionato (inclusi i soldi avanzati dai mesi precedenti)
+    function computeCumulativePersonalBalanceUpTo(targetMonth) {
+      const allMonths = getAllAvailableMonthsSorted().filter(m => m <= targetMonth);
+      let carryoverBeforeMonth = 0;
+      let currentMonthFlow = {
+        net: 0,
+        cashAmount: 0,
+        cardAmount: 0,
+        personalExpensesThisMonth: 0
+      };
+
+      allMonths.forEach(m => {
+        const flow = computeMonthNetFlow(m);
+        if (m < targetMonth) {
+          carryoverBeforeMonth += flow.net;
+        } else if (m === targetMonth) {
+          currentMonthFlow = flow;
+        }
+      });
+
+      const realBalance = carryoverBeforeMonth + currentMonthFlow.net;
+      return {
+        realBalance,
+        carryoverBeforeMonth,
+        currentMonthFlow
+      };
+    }
+
     function renderDashboard() {
       const month = appState.selectedMonth;
       const monthLabelEl = document.getElementById('headerMonthLabel');
       if (monthLabelEl) monthLabelEl.textContent = getMonthNameIT(month);
 
-      const monthTx = appState.transactions.filter(t => t.date && t.date.startsWith(month));
-      const monthPapa = appState.papaEntries.filter(p => p.date && p.date.startsWith(month));
-
-      // Stipendio del mese (se presente nello storico stipendi, usiamo quello come base o le entrate registrate)
-      const salaryForMonth = appState.salaries.find(s => s.month === month);
-      const recordedPersonalIncome = monthTx
-        .filter(t => t.type === 'income')
-        .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-
-      const realIncome = recordedPersonalIncome > 0
-        ? recordedPersonalIncome
-        : (salaryForMonth ? Number(salaryForMonth.amount) || 0 : 0);
-
-      const personalExpensesList = monthTx.filter(t => t.type === 'expense' && !t.fromCustody);
-      const realPersonalExpense = personalExpensesList.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-
-      // Uscite verso papà nel mese
-      const papaOutMonth = monthPapa
-        .filter(p => p.type !== 'reimbursement')
-        .reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
-
-      const totalOutMonth = realPersonalExpense + papaOutMonth;
-      const realBalance = realIncome - totalOutMonth;
-
-      // Soldi in custodia
-      const custodyIn = appState.transactions
-        .filter(t => t.type === 'custody')
-        .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-      const custodyOut = appState.transactions
-        .filter(t => t.type === 'expense' && t.fromCustody)
-        .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
-      const custodyBalance = custodyIn - custodyOut;
-
-      // Contanti vs Carta nel mese
-      let cashSpent = 0;
-      let cardSpent = 0;
-      personalExpensesList.forEach(t => {
-        if (t.paymentMethod === 'card') cardSpent += Number(t.amount) || 0;
-        else cashSpent += Number(t.amount) || 0;
-      });
-      monthPapa.filter(p => p.type !== 'reimbursement').forEach(p => {
-        if (p.paymentMethod === 'card') cardSpent += Number(p.amount) || 0;
-        else cashSpent += Number(p.amount) || 0;
-      });
+      const { realBalance, carryoverBeforeMonth, currentMonthFlow } = computeCumulativePersonalBalanceUpTo(month);
+      const personalExpensesList = appState.transactions.filter(t => t.type === 'expense' && t.date && t.date.startsWith(month));
 
       const elRealBalance = document.getElementById('dashRealBalance');
       if (elRealBalance) {
         elRealBalance.textContent = formatEuro(realBalance);
         elRealBalance.className = `text-2xl sm:text-3xl font-extrabold mt-1 ${realBalance < 0 ? 'text-rose-600' : 'text-slate-900'}`;
       }
-      const elRealIncome = document.getElementById('dashRealIncome');
-      if (elRealIncome) elRealIncome.textContent = formatEuro(realIncome);
-      const elRealExpense = document.getElementById('dashRealExpense');
-      if (elRealExpense) elRealExpense.textContent = formatEuro(totalOutMonth);
 
-      const elCustody = document.getElementById('dashCustodyBalance');
-      if (elCustody) elCustody.textContent = formatEuro(custodyBalance);
+      const elCarryover = document.getElementById('dashCarryoverNote');
+      if (elCarryover) {
+        elCarryover.textContent = `Riporto mesi prec.: ${formatEuro(carryoverBeforeMonth, true)}`;
+      }
 
-      const elCash = document.getElementById('dashCashTotal');
-      if (elCash) elCash.textContent = formatEuro(cashSpent);
-      const elCard = document.getElementById('dashCardTotal');
-      if (elCard) elCard.textContent = formatEuro(cardSpent);
+      const elCashSub = document.getElementById('dashCashSub');
+      if (elCashSub) elCashSub.textContent = formatEuro(currentMonthFlow.cashAmount);
 
-      // Tetto settimanale
+      const elCardSub = document.getElementById('dashCardSub');
+      if (elCardSub) elCardSub.textContent = formatEuro(currentMonthFlow.cardAmount);
+
+      // Tetto settimanale basato su Ristoranti/Uscite (plan.variable)
       const weeklyCap = (Number(appState.plan.variable) || 0) / 4;
       const now = new Date();
       const dayOfMonth = now.getDate();
@@ -1629,7 +1792,7 @@
 
       const catTotals = {};
       expensesList.forEach(tx => {
-        const cid = tx.categoryId || 'other';
+        const cid = tx.categoryId || 'cat_other';
         catTotals[cid] = (catTotals[cid] || 0) + (Number(tx.amount) || 0);
       });
 
@@ -1690,6 +1853,7 @@
         ['sliderPizzeria', 'inputPizzeria', p.pizzeria],
         ['sliderFixed', 'inputFixed', p.fixed],
         ['sliderVariable', 'inputVariable', p.variable],
+        ['sliderOther', 'inputOther', p.other || 0],
         ['sliderFines', 'inputFines', p.fines]
       ];
       map.forEach(([sId, iId, val]) => {
@@ -1708,6 +1872,7 @@
         pizzeria: 'inputPizzeria',
         fixed: 'inputFixed',
         variable: 'inputVariable',
+        other: 'inputOther',
         fines: 'inputFines'
       };
       const inp = document.getElementById(inputMap[key]);
@@ -1723,6 +1888,7 @@
         pizzeria: 'sliderPizzeria',
         fixed: 'sliderFixed',
         variable: 'sliderVariable',
+        other: 'sliderOther',
         fines: 'sliderFines'
       };
       const sld = document.getElementById(sliderMap[key]);
@@ -1741,9 +1907,10 @@
       const piz = Number(appState.plan.pizzeria) || 0;
       const fix = Number(appState.plan.fixed) || 0;
       const varExp = Number(appState.plan.variable) || 0;
+      const oth = Number(appState.plan.other) || 0;
       const fin = Number(appState.plan.fines) || 0;
 
-      const totalExp = piz + fix + varExp + fin;
+      const totalExp = piz + fix + varExp + oth + fin;
       const savings = inc - totalExp;
       const rate = inc > 0 ? Math.round((savings / inc) * 100) : 0;
 
@@ -1764,12 +1931,12 @@
 
       const weeklyCap = varExp / 4;
       const elWeekPrev = document.getElementById('simWeeklyPreview');
-      if (elWeekPrev) elWeekPrev.textContent = `Tetto settimanale: ${formatEuroShort(weeklyCap)} / sett.`;
+      if (elWeekPrev) elWeekPrev.textContent = `Limite settimanale Ristoranti/Uscite: ${formatEuroShort(weeklyCap)} / sett.`;
 
-      drawSankeyDiagram(inc, totalExp, Math.max(0, savings), piz, fix, varExp, fin);
+      drawSankeyDiagram(inc, totalExp, Math.max(0, savings), piz, fix, varExp, oth, fin);
     }
 
-    function drawSankeyDiagram(income, totalExp, savings, piz, fix, varExp, fin) {
+    function drawSankeyDiagram(income, totalExp, savings, piz, fix, varExp, oth, fin) {
       const svg = document.getElementById('sankeySvg');
       if (!svg) return;
 
@@ -1792,9 +1959,10 @@
 
       const rightItems = [
         { label: 'Quota Papà', val: piz, color: '#10b981' },
-        { label: 'Fisse & Auto', val: fix, color: '#f59e0b' },
-        { label: 'Variabili', val: varExp, color: '#6366f1' },
-        { label: 'Multe/Impr.', val: fin, color: '#f43f5e' }
+        { label: 'Auto', val: fix, color: '#f59e0b' },
+        { label: 'Ristoranti/Uscite', val: varExp, color: '#6366f1' },
+        { label: 'Altro', val: oth, color: '#8b5cf6' },
+        { label: 'Imprevisti', val: fin, color: '#f43f5e' }
       ].filter(item => item.val > 0);
 
       let currRightY = chartTop;
@@ -1874,10 +2042,15 @@
       `;
     }
 
-    // Storico Stipendi
+    // Storico Stipendi + Grafico Comparativo
     function addOrUpdateSalary(event) {
       event.preventDefault();
-      const monthVal = document.getElementById('salaryMonthInput').value;
+      const mSel = document.getElementById('salaryMonthOnlySelect');
+      const yInp = document.getElementById('salaryYearInput');
+      const monthPart = mSel ? mSel.value : '';
+      const yearNum = yInp ? parseInt(yInp.value, 10) : NaN;
+      if (!monthPart || !yearNum || yearNum < 1900 || yearNum > 9999) return;
+      const monthVal = `${String(yearNum).padStart(4, '0')}-${monthPart}`;
       const amountVal = Number(document.getElementById('salaryAmountInput').value);
       if (!monthVal || isNaN(amountVal) || amountVal < 0) return;
 
@@ -1894,9 +2067,9 @@
         showToast(`Stipendio di ${getMonthNameIT(monthVal)} salvato`);
       }
 
+      document.getElementById('salaryAmountInput').value = '';
       saveState();
-      renderSalariesSection();
-      renderDashboard();
+      renderAll();
     }
 
     function applySalaryToSimulator(amount) {
@@ -1914,8 +2087,7 @@
       requestDeleteConfirmation(`Vuoi eliminare ${label}?`, () => {
         appState.salaries = appState.salaries.filter(s => s.id !== id);
         saveState();
-        renderSalariesSection();
-        renderDashboard();
+        renderAll();
         showToast('Stipendio eliminato');
       });
     }
@@ -1926,38 +2098,111 @@
       const totEl = document.getElementById('salaryTotalLabel');
       if (!listEl) return;
 
-      const sorted = [...appState.salaries].sort((a, b) => b.month.localeCompare(a.month));
-      const total = sorted.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
-      const avg = sorted.length > 0 ? total / sorted.length : 0;
+      const sortedDesc = [...appState.salaries].sort((a, b) => b.month.localeCompare(a.month));
+      const total = sortedDesc.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+      const avg = sortedDesc.length > 0 ? total / sortedDesc.length : 0;
 
       if (avgEl) avgEl.textContent = formatEuro(avg);
       if (totEl) totEl.textContent = formatEuro(total);
 
-      if (sorted.length === 0) {
+      if (sortedDesc.length === 0) {
         listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">Nessuno stipendio registrato.</div>`;
+      } else {
+        listEl.innerHTML = sortedDesc.map(s => `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900">${getMonthNameIT(s.month)}</div>
+              <div class="text-[11px] text-slate-500">Incasso il ${getPayoutDateLabelIT(s.month)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-extrabold text-emerald-700">${formatEuro(s.amount)}</span>
+              <button type="button" onclick="applySalaryToSimulator(${Number(s.amount) || 0})" title="Usa nel simulatore" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold cursor-pointer">
+                Usa
+              </button>
+              <button type="button" onclick="deleteSalary('${s.id}')" title="Elimina" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      renderSalaryComparisonChart([...appState.salaries].sort((a, b) => a.month.localeCompare(b.month)));
+    }
+
+    function renderSalaryComparisonChart(sortedAsc) {
+      const svg = document.getElementById('salaryBarChartSvg');
+      const badgesEl = document.getElementById('salaryHighLowBadges');
+      if (!svg) return;
+
+      if (!sortedAsc || sortedAsc.length === 0) {
+        svg.innerHTML = `<text x="380" y="130" text-anchor="middle" font-size="13" fill="#94a3b8">Aggiungi almeno uno stipendio per vedere il grafico mensile.</text>`;
+        if (badgesEl) badgesEl.innerHTML = '';
         return;
       }
 
-      listEl.innerHTML = sorted.map(s => `
-        <div class="py-3 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-sm font-bold text-slate-900">${getMonthNameIT(s.month)}</div>
-            <div class="text-[11px] text-slate-500">Incasso il ${getPayoutDateLabelIT(s.month)}</div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="text-sm font-extrabold text-emerald-700">${formatEuro(s.amount)}</span>
-            <button type="button" onclick="applySalaryToSimulator(${Number(s.amount) || 0})" title="Usa nel simulatore" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold cursor-pointer">
-              Usa
-            </button>
-            <button type="button" onclick="deleteSalary('${s.id}')" title="Elimina" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
-              <i class="fa-solid fa-trash-can text-xs"></i>
-            </button>
-          </div>
-        </div>
-      `).join('');
+      let maxItem = sortedAsc[0];
+      let minItem = sortedAsc[0];
+      sortedAsc.forEach(item => {
+        if ((Number(item.amount) || 0) > (Number(maxItem.amount) || 0)) maxItem = item;
+        if ((Number(item.amount) || 0) < (Number(minItem.amount) || 0)) minItem = item;
+      });
+
+      if (badgesEl) {
+        badgesEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Più alto: ${getMonthNameIT(maxItem.month)} (${formatEuroShort(maxItem.amount)})
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            Più basso: ${getMonthNameIT(minItem.month)} (${formatEuroShort(minItem.amount)})
+          </span>
+        `;
+      }
+
+      const maxVal = Math.max(...sortedAsc.map(s => Number(s.amount) || 0), 1);
+      const chartLeft = 42;
+      const chartTop = 28;
+      const chartBottom = 205;
+      const chartHeight = chartBottom - chartTop;
+      const width = 760;
+      const usableWidth = width - chartLeft - 24;
+      const slotW = usableWidth / sortedAsc.length;
+      const barW = Math.min(36, Math.max(14, slotW * 0.58));
+
+      const barsSvg = sortedAsc.map((s, idx) => {
+        const val = Number(s.amount) || 0;
+        const h = Math.max(4, (val / maxVal) * chartHeight);
+        const x = chartLeft + idx * slotW + (slotW - barW) / 2;
+        const y = chartBottom - h;
+        const isMax = s.id === maxItem.id;
+        const isMin = s.id === minItem.id;
+        const fill = isMax ? '#10b981' : (isMin ? '#f59e0b' : '#2563eb');
+        const shortMonth = capitalizeFirst(getMonthNameIT(s.month).slice(0, 3));
+        const shortYear = s.month.slice(2, 4);
+
+        return `
+          <g>
+            <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">
+              ${Math.round(val)}€
+            </text>
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6" fill="${fill}"></rect>
+            <text x="${x + barW / 2}" y="${chartBottom + 16}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">
+              ${shortMonth}
+            </text>
+            <text x="${x + barW / 2}" y="${chartBottom + 29}" text-anchor="middle" font-size="9" fill="#94a3b8">
+              '${shortYear}
+            </text>
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = `
+        <line x1="${chartLeft - 6}" y1="${chartBottom}" x2="${width - 16}" y2="${chartBottom}" stroke="#e2e8f0" stroke-width="1.5"></line>
+        ${barsSvg}
+      `;
     }
 
-    // Movimenti, Custodia & Multe (Aggiunta, Modifica e Eliminazione con conferma)
+    // Movimenti & Multe (Aggiunta, Modifica e Eliminazione con conferma)
     function openTxModal(type = 'expense', editTxId = null) {
       const form = document.getElementById('txForm');
       if (form) form.reset();
@@ -1970,14 +2215,17 @@
         const tx = appState.transactions.find(t => t.id === editTxId);
         if (!tx) return;
         if (editInput) editInput.value = tx.id;
-        if (titleEl) titleEl.textContent = 'Modifica Movimento';
+        if (titleEl) titleEl.textContent = tx.type === 'income' ? 'Modifica Entrata' : 'Modifica Spesa';
         if (submitBtn) submitBtn.textContent = 'Salva Modifiche';
 
         setTxFormType(tx.type);
         document.getElementById('txAmountInput').value = tx.amount;
         document.getElementById('txDateInput').value = tx.date;
         document.getElementById('txDescInput').value = tx.description;
-        if (tx.categoryId) document.getElementById('txCategorySelect').value = tx.categoryId;
+        if (tx.categoryId) {
+          document.getElementById('txCategorySelect').value = tx.categoryId;
+          updateSelectedCategoryIconPreview();
+        }
 
         const methodVal = tx.paymentMethod === 'card' ? 'card' : 'cash';
         const radio = document.querySelector(`input[name="txPaymentMethod"][value="${methodVal}"]`);
@@ -1986,10 +2234,9 @@
         document.getElementById('txIsPendingCheck').checked = Boolean(tx.isPending);
         document.getElementById('txDueDateInput').value = tx.dueDate || '';
         toggleDueDateInput();
-        document.getElementById('txFromCustodyCheck').checked = Boolean(tx.fromCustody);
       } else {
         if (editInput) editInput.value = '';
-        if (titleEl) titleEl.textContent = 'Registra Movimento';
+        if (titleEl) titleEl.textContent = type === 'income' ? 'Registra Entrata' : 'Registra Spesa';
         if (submitBtn) submitBtn.textContent = 'Salva Movimento';
         document.getElementById('txDateInput').value = `${appState.selectedMonth}-01`;
         document.getElementById('txDueDateBox').classList.add('hidden');
@@ -2003,38 +2250,27 @@
       document.getElementById('txTypeInput').value = type;
       const btnExp = document.getElementById('btnTypeExpense');
       const btnInc = document.getElementById('btnTypeIncome');
-      const btnCus = document.getElementById('btnTypeCustody');
       const hint = document.getElementById('txTypeHint');
       const catWrap = document.getElementById('txCategoryWrapper');
       const pendWrap = document.getElementById('txPendingWrapper');
-      const cusWrap = document.getElementById('txUseCustodyWrapper');
-      const payWrap = document.getElementById('txPaymentMethodWrapper');
+      const payLabel = document.getElementById('txPaymentLabel');
 
       btnExp.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 transition cursor-pointer';
       btnInc.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 transition cursor-pointer';
-      btnCus.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 transition cursor-pointer';
 
       if (type === 'expense') {
         btnExp.className = 'py-2 rounded-lg text-xs font-bold bg-rose-600 text-white transition cursor-pointer';
-        hint.textContent = 'Scala dal tuo budget personale e dal tetto settimanale.';
+        hint.textContent = 'Scala dal tuo saldo personale e dal limite settimanale Ristoranti/Uscite.';
         catWrap.classList.remove('hidden');
         pendWrap.classList.remove('hidden');
-        cusWrap.classList.remove('hidden');
-        payWrap.classList.remove('hidden');
-      } else if (type === 'income') {
-        btnInc.className = 'py-2 rounded-lg text-xs font-bold bg-blue-600 text-white transition cursor-pointer';
-        hint.textContent = 'Entrata personale reale che aumenta il tuo saldo del mese.';
-        catWrap.classList.add('hidden');
-        pendWrap.classList.add('hidden');
-        cusWrap.classList.add('hidden');
-        payWrap.classList.add('hidden');
+        if (payLabel) payLabel.textContent = 'Metodo di pagamento';
+        updateSelectedCategoryIconPreview();
       } else {
-        btnCus.className = 'py-2 rounded-lg text-xs font-bold bg-amber-500 text-white transition cursor-pointer';
-        hint.textContent = 'Soldi ricevuti temporaneamente per pagare qualcosa per altri: restano separati.';
+        btnInc.className = 'py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white transition cursor-pointer';
+        hint.textContent = 'Entrata personale che aumenta il tuo saldo reale (in contanti o su carta/cc).';
         catWrap.classList.add('hidden');
         pendWrap.classList.add('hidden');
-        cusWrap.classList.add('hidden');
-        payWrap.classList.add('hidden');
+        if (payLabel) payLabel.textContent = 'Come è entrata? (Contanti o Carta)';
       }
     }
 
@@ -2055,9 +2291,8 @@
       const categoryId = type === 'expense' ? document.getElementById('txCategorySelect').value : null;
       const isPending = type === 'expense' ? document.getElementById('txIsPendingCheck').checked : false;
       const dueDate = isPending ? document.getElementById('txDueDateInput').value : '';
-      const fromCustody = type === 'expense' ? document.getElementById('txFromCustodyCheck').checked : false;
       const checkedMethod = document.querySelector('input[name="txPaymentMethod"]:checked');
-      const paymentMethod = type === 'expense' && checkedMethod ? checkedMethod.value : 'cash';
+      const paymentMethod = checkedMethod ? checkedMethod.value : 'cash';
 
       if (!amount || amount <= 0 || !date || !description) return;
 
@@ -2073,7 +2308,7 @@
             categoryId,
             isPending,
             dueDate,
-            fromCustody,
+            fromCustody: false,
             paymentMethod
           };
           showToast('Movimento aggiornato');
@@ -2088,7 +2323,7 @@
           categoryId,
           isPending,
           dueDate,
-          fromCustody,
+          fromCustody: false,
           paymentMethod
         });
         showToast('Movimento salvato');
@@ -2119,6 +2354,61 @@
       });
     }
 
+    // Costruisce la lista unificata di tutti i movimenti: spese, entrate, stipendi incassati il 15, movimenti Conto Papà
+    function getUnifiedMovementsList() {
+      const unified = [];
+
+      appState.transactions.forEach(t => {
+        if (t.type === 'custody') return;
+        unified.push({
+          id: t.id,
+          source: 'tx',
+          kind: t.type, // 'expense' | 'income'
+          date: t.date,
+          description: t.description,
+          amount: Number(t.amount) || 0,
+          categoryId: t.categoryId || null,
+          paymentMethod: t.paymentMethod || 'cash',
+          isPending: Boolean(t.isPending),
+          dueDate: t.dueDate || ''
+        });
+      });
+
+      appState.salaries.forEach(s => {
+        const payoutYM = getPayoutMonthYYYYMM(s.month);
+        unified.push({
+          id: 'payout_' + s.id,
+          source: 'salary_payout',
+          kind: 'salary_payout',
+          date: `${payoutYM}-15`,
+          description: `Stipendio (${getMonthNameIT(s.month)}) — Incasso del 15`,
+          amount: Number(s.amount) || 0,
+          categoryId: null,
+          paymentMethod: 'card',
+          isPending: false,
+          dueDate: ''
+        });
+      });
+
+      appState.papaEntries.forEach(p => {
+        unified.push({
+          id: p.id,
+          source: 'papa',
+          kind: 'papa',
+          papaType: p.type,
+          date: p.date,
+          description: `Papà: ${p.description}`,
+          amount: Number(p.amount) || 0,
+          categoryId: null,
+          paymentMethod: p.paymentMethod || 'cash',
+          isPending: false,
+          dueDate: ''
+        });
+      });
+
+      return unified.sort((a, b) => b.date.localeCompare(a.date));
+    }
+
     function renderTransactions() {
       const pendingSection = document.getElementById('pendingAlertsSection');
       const pendingList = document.getElementById('pendingListContainer');
@@ -2136,7 +2426,7 @@
                 <div class="text-sm font-bold text-slate-900 truncate">${item.description}</div>
                 <div class="text-xs text-amber-800 font-medium mt-0.5">
                   Importo: <strong>${formatEuro(item.amount)}</strong> • ${formatPaymentMethodIT(item.paymentMethod)}
-                  ${item.dueDate ? ` • Scade il <strong>${formatDateIT(item.dueDate)}</strong>` : ''}
+                  ${item.dueDate ? ` • Entro il <strong>${formatDateIT(item.dueDate)}</strong>` : ''}
                 </div>
               </div>
               <button type="button" onclick="markPendingAsPaid('${item.id}')" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">
@@ -2154,19 +2444,20 @@
       const catFilter = document.getElementById('txFilterCategory') ? document.getElementById('txFilterCategory').value : 'all';
       const methodFilter = document.getElementById('txFilterMethod') ? document.getElementById('txFilterMethod').value : 'all';
 
-      let filtered = [...appState.transactions].sort((a, b) => b.date.localeCompare(a.date));
+      let filtered = getUnifiedMovementsList();
 
-      if (typeFilter === 'expense') filtered = filtered.filter(t => t.type === 'expense');
-      else if (typeFilter === 'income') filtered = filtered.filter(t => t.type === 'income');
-      else if (typeFilter === 'custody') filtered = filtered.filter(t => t.type === 'custody');
-      else if (typeFilter === 'pending') filtered = filtered.filter(t => t.type === 'expense' && t.isPending);
+      if (typeFilter === 'expense') filtered = filtered.filter(t => t.kind === 'expense');
+      else if (typeFilter === 'income') filtered = filtered.filter(t => t.kind === 'income');
+      else if (typeFilter === 'salary_payout') filtered = filtered.filter(t => t.kind === 'salary_payout');
+      else if (typeFilter === 'papa') filtered = filtered.filter(t => t.kind === 'papa');
+      else if (typeFilter === 'pending') filtered = filtered.filter(t => t.kind === 'expense' && t.isPending);
 
       if (catFilter !== 'all') {
         filtered = filtered.filter(t => t.categoryId === catFilter);
       }
 
-      if (methodFilter !== 'all' && typeFilter !== 'income' && typeFilter !== 'custody') {
-        filtered = filtered.filter(t => t.type === 'expense' && (t.paymentMethod || 'cash') === methodFilter);
+      if (methodFilter !== 'all') {
+        filtered = filtered.filter(t => (t.paymentMethod || 'cash') === methodFilter);
       }
 
       const statCount = document.getElementById('txStatCount');
@@ -2182,34 +2473,70 @@
       }
 
       txListEl.innerHTML = filtered.map(tx => {
-        const cat = tx.type === 'expense' ? getCategoryById(tx.categoryId) : null;
         let badgeHtml = '';
         let amountClass = 'text-slate-900';
         let sign = '';
+        let iconClass = 'fa-tag';
+        let iconBg = '#64748b';
+        let actionsHtml = '';
 
-        if (tx.type === 'expense') {
+        const methodBadge = `<span class="text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${formatPaymentMethodIT(tx.paymentMethod)}</span>`;
+
+        if (tx.kind === 'expense') {
+          const cat = getCategoryById(tx.categoryId);
           sign = '- ';
           amountClass = 'text-rose-600';
-          const methodBadge = `<span class="text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${formatPaymentMethodIT(tx.paymentMethod)}</span>`;
-          badgeHtml = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md text-white" style="background:${cat.color}">${cat.name}</span> ${methodBadge}`;
-          if (tx.fromCustody) {
-            badgeHtml += ` <span class="text-[11px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">Da Custodia</span>`;
-          }
+          iconClass = cat.icon;
+          iconBg = cat.color;
+          badgeHtml = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md text-white inline-flex items-center gap-1" style="background:${cat.color}"><i class="fa-solid ${cat.icon}"></i>${cat.name}</span> ${methodBadge}`;
           if (tx.isPending) {
             badgeHtml += ` <span class="text-[11px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-md">Da Pagare</span>`;
           }
-        } else if (tx.type === 'income') {
+          actionsHtml = `
+            <button type="button" onclick="openTxModal('expense', '${tx.id}')" title="Modifica" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 flex items-center justify-center transition cursor-pointer">
+              <i class="fa-solid fa-pen text-xs"></i>
+            </button>
+            <button type="button" onclick="deleteTransaction('${tx.id}')" title="Elimina" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+            </button>
+          `;
+        } else if (tx.kind === 'income') {
           sign = '+ ';
           amountClass = 'text-emerald-600';
-          badgeHtml = `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md">Entrata Mia</span>`;
-        } else {
+          iconClass = 'fa-arrow-down-left';
+          iconBg = '#10b981';
+          badgeHtml = `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md">Entrata</span> ${methodBadge}`;
+          actionsHtml = `
+            <button type="button" onclick="openTxModal('income', '${tx.id}')" title="Modifica" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 flex items-center justify-center transition cursor-pointer">
+              <i class="fa-solid fa-pen text-xs"></i>
+            </button>
+            <button type="button" onclick="deleteTransaction('${tx.id}')" title="Elimina" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+            </button>
+          `;
+        } else if (tx.kind === 'salary_payout') {
           sign = '+ ';
-          amountClass = 'text-amber-600';
-          badgeHtml = `<span class="text-[11px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">In Custodia</span>`;
+          amountClass = 'text-teal-700';
+          iconClass = 'fa-money-check-dollar';
+          iconBg = '#0d9488';
+          badgeHtml = `<span class="text-[11px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-md">Stipendio (del 15)</span> ${methodBadge}`;
+        } else if (tx.kind === 'papa') {
+          const isReimb = tx.papaType === 'reimbursement';
+          sign = isReimb ? '+ ' : '- ';
+          amountClass = isReimb ? 'text-blue-600' : 'text-rose-600';
+          iconClass = 'fa-pizza-slice';
+          iconBg = '#0f172a';
+          const tagText = isReimb ? 'Rimborso Papà' : (tx.papaType === 'advance' ? 'Anticipo Papà' : (tx.papaType === 'other' ? 'Altro Papà' : 'Pizzeria Papà'));
+          badgeHtml = `<span class="text-[11px] font-bold bg-slate-200 text-slate-800 px-2 py-0.5 rounded-md">${tagText}</span> ${methodBadge}`;
+          actionsHtml = `
+            <button type="button" onclick="openPapaModal('${tx.id}')" title="Modifica" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 flex items-center justify-center transition cursor-pointer">
+              <i class="fa-solid fa-pen text-xs"></i>
+            </button>
+            <button type="button" onclick="deletePapaEntry('${tx.id}')" title="Elimina" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+            </button>
+          `;
         }
-
-        const iconClass = cat ? cat.icon : (tx.type === 'income' ? 'fa-arrow-down-left' : 'fa-hand-holding-dollar');
-        const iconBg = cat ? cat.color : (tx.type === 'income' ? '#10b981' : '#f59e0b');
 
         return `
           <div class="py-3.5 flex items-center justify-between gap-3">
@@ -2228,12 +2555,7 @@
 
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-sm sm:text-base font-extrabold ${amountClass} mr-1">${sign}${formatEuro(tx.amount)}</span>
-              <button type="button" onclick="openTxModal('${tx.type}', '${tx.id}')" title="Modifica" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 flex items-center justify-center transition cursor-pointer">
-                <i class="fa-solid fa-pen text-xs"></i>
-              </button>
-              <button type="button" onclick="deleteTransaction('${tx.id}')" title="Elimina" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
-                <i class="fa-solid fa-trash-can text-xs"></i>
-              </button>
+              ${actionsHtml}
             </div>
           </div>
         `;
@@ -2330,7 +2652,7 @@
       const descInput = document.getElementById('papaDescInput');
       if (type === 'pizzeria') {
         amtInput.value = '500';
-        descInput.value = 'Quota mensile pizzeria / locale';
+        descInput.value = 'Pizzeria';
       } else if (type === 'advance') {
         amtInput.value = '';
         descInput.value = 'Anticipo spesa per papà';
@@ -2427,7 +2749,7 @@
       if (subRei) subRei.textContent = `- ${formatEuro(totals.reimbursed)}`;
 
       const pizzeriaCount = appState.papaEntries.filter(p => p.type === 'pizzeria').length;
-      if (countEl) countEl.textContent = `${pizzeriaCount} versamenti • Fino Apr 2027`;
+      if (countEl) countEl.textContent = `${pizzeriaCount} versamenti`;
 
       const filter = appState.papaFilter || 'all';
       let list = [...appState.papaEntries].sort((a, b) => b.date.localeCompare(a.date));
@@ -2606,7 +2928,7 @@
         const papaTotals = computePapaTotals();
 
         const monthTx = appState.transactions.filter(t => t.date && t.date.startsWith(month));
-        const personalExpenses = monthTx.filter(t => t.type === 'expense' && !t.fromCustody);
+        const personalExpenses = monthTx.filter(t => t.type === 'expense');
         const totalPersonalExp = personalExpenses.reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
         let cashMonth = 0;
@@ -2632,7 +2954,7 @@
           if (scope === 'full' || scope === 'papa') {
             arLines.push({ type: 'header', text: 'كشف حساب الوالد (المطعم والمصاريف)' });
             arLines.push({ type: 'row', text: `الرصيد الصافي: ${formatEuro(papaTotals.netBalance, true)}` });
-            arLines.push({ type: 'row', text: `المطعم / المحل: ${formatEuro(papaTotals.pizzeria)}` });
+            arLines.push({ type: 'row', text: `المطعم: ${formatEuro(papaTotals.pizzeria)}` });
             arLines.push({ type: 'row', text: `سلفات: ${formatEuro(papaTotals.advance)} | أخرى: ${formatEuro(papaTotals.other)}` });
             arLines.push({ type: 'row', text: `مستردات: - ${formatEuro(papaTotals.reimbursed)}` });
           }
@@ -2645,7 +2967,6 @@
           return;
         }
 
-        // Report colorato in Italiano
         doc.setFillColor(15, 23, 42);
         doc.rect(0, 0, 595, 92, 'F');
         doc.setFillColor(16, 185, 129);
@@ -2764,6 +3085,10 @@
     }
 
     // Backup & Reset
+    function openBackupModal() {
+      openModal('backupModal');
+    }
+
     function exportBackupJSON() {
       const dataStr = JSON.stringify(appState, null, 2);
       const blob = new Blob([dataStr], { type: 'application/json' });
@@ -2804,7 +3129,7 @@
       requestDeleteConfirmation('Vuoi svuotare tutti i dati (stipendi, movimenti e Conto Papà) per partire da zero?', () => {
         appState = {
           selectedMonth: '2026-12',
-          plan: { income: 0, pizzeria: 0, fixed: 0, variable: 0, fines: 0 },
+          plan: { income: 0, pizzeria: 0, fixed: 0, variable: 0, other: 0, fines: 0 },
           categories: [...DEFAULT_CATEGORIES],
           salaries: [],
           transactions: [],
@@ -2820,7 +3145,7 @@
 
     function renderAll() {
       renderProfilePhoto();
-      populateMonthSelects();
+      syncMonthYearInputs();
       populateCategoryDropdowns();
       renderDashboard();
       syncSimulatorInputsFromPlan();
